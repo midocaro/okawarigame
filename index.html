@@ -6,7 +6,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>おかわり争奪ゲーム！！ v2.11</title>
+  <title>おかわり争奪ゲーム！！ v2.12</title>
   <style>
     :root {
       --bg: #241911;
@@ -1505,11 +1505,128 @@
       .gaze-calib-msg { font-size: 0.8rem; }
       .gaze-bar { padding: 6px 10px; margin-bottom: 8px; }
     }
+
+    /* === 左右スペース固定スイッチ (v2.12) === */
+    .side-choice-btn {
+      display: none;
+      position: fixed;
+      top: 52%;
+      transform: translateY(-50%);
+      width: clamp(110px, 12vw, 170px);
+      min-height: 220px;
+      border-radius: 22px;
+      border: 4px solid rgba(255, 255, 255, 0.78);
+      color: #fff;
+      font-weight: 900;
+      cursor: pointer;
+      z-index: 600;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 14px 10px;
+      text-align: center;
+      overflow: hidden;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+      transition: transform 0.1s linear, opacity 0.1s linear, filter 0.1s linear;
+    }
+
+    .side-choice-btn.visible {
+      display: flex;
+    }
+
+    .side-choice-btn.left {
+      left: 14px;
+      background: linear-gradient(180deg, #3a86ff, #1558cc);
+    }
+
+    .side-choice-btn.right {
+      right: 14px;
+      background: linear-gradient(180deg, #ff4d5a, #c92230);
+    }
+
+    .side-choice-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .side-choice-icon {
+      font-size: 2.6rem;
+      line-height: 1;
+    }
+
+    .side-choice-title {
+      font-size: clamp(1.05rem, 1.7vw, 1.35rem);
+      line-height: 1.2;
+    }
+
+    .side-choice-sub {
+      font-size: 0.8rem;
+      background: rgba(0, 0, 0, 0.32);
+      padding: 3px 8px;
+      border-radius: 999px;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .side-choice-bonus {
+      font-size: 0.8rem;
+      font-weight: 900;
+      background: #ffd166;
+      color: #2c1e12;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .side-dwell-progress {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 10px;
+      width: 0%;
+      background: linear-gradient(90deg, #ffe066, #ffffff);
+      box-shadow: 0 0 10px rgba(255, 224, 102, 0.95);
+      pointer-events: none;
+    }
+
+    /* 画面中央を基準に左右へ動く視線ポインタ (v2.12) */
+    .gaze-screen-pointer {
+      display: none;
+      position: fixed;
+      left: 50%;
+      top: 52%;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.96) 0%, rgba(255, 209, 102, 0.88) 55%, rgba(255, 190, 59, 0.15) 100%);
+      border: 3px solid #fff;
+      box-shadow: 0 0 16px rgba(255, 209, 102, 0.95), 0 0 5px rgba(0, 0, 0, 0.7);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 850;
+      transition: left 0.06s linear;
+    }
+
+    .gaze-screen-pointer.visible {
+      display: block;
+    }
+
+    @media (max-width: 1080px) {
+      .side-choice-btn {
+        width: 92px;
+        min-height: 168px;
+        padding: 10px 6px;
+      }
+      .side-choice-icon { font-size: 2rem; }
+      .side-choice-title { font-size: 0.92rem; }
+    }
   </style>
 </head>
 <body>
   <header>
-    <h1>おかわり争奪ゲーム！！ v2.11</h1>
+    <h1>おかわり争奪ゲーム！！ v2.12</h1>
     <div class="header-controls">
       <span id="round-badge" class="badge" style="display:none;">第 1 / 3 ラウンド</span>
       <button id="sound-btn" class="icon-btn" onclick="toggleSound()">🔊 音: ON</button>
@@ -1697,9 +1814,7 @@
       <div id="gaze-slider-wrap" class="gaze-slider-wrap">
         <span id="gaze-arrow-left" class="gaze-arrow">◀</span>
         <div class="gaze-track">
-          <div class="gaze-track-thresh" style="left:36.8%;"></div>
           <div class="gaze-track-center"></div>
-          <div class="gaze-track-thresh" style="left:63.2%;"></div>
           <div id="gaze-track-fill" class="gaze-track-fill"></div>
           <div id="gaze-track-dot" class="gaze-track-dot"></div>
         </div>
@@ -1788,6 +1903,25 @@
       </div>
     </div>
   </div>
+
+  <!-- 左右スペース固定スイッチ (タッチ・視線両対応) -->
+  <button id="side-btn-go" class="side-choice-btn left" onclick="handleSideChoice('go')">
+    <div class="side-choice-icon">🍚</div>
+    <div class="side-choice-title">おかわり！</div>
+    <div id="side-go-sub" class="side-choice-sub">—</div>
+    <div id="side-dwell-go" class="side-dwell-progress"></div>
+  </button>
+
+  <button id="side-btn-back" class="side-choice-btn right" onclick="handleSideChoice('back')">
+    <div class="side-choice-icon">🙏</div>
+    <div class="side-choice-title">ごちそうさま</div>
+    <div id="side-back-sub" class="side-choice-sub">—</div>
+    <div id="side-back-bonus" class="side-choice-bonus" style="display:none;"></div>
+    <div id="side-dwell-back" class="side-dwell-progress"></div>
+  </button>
+
+  <!-- 視線ポインタ（表示切替ON時） -->
+  <div id="gaze-screen-pointer" class="gaze-screen-pointer"></div>
 
   <!-- 自動正面合わせフォーカス表示 -->
   <div id="gaze-calib-overlay" class="gaze-calib-overlay">
@@ -2112,9 +2246,11 @@
     function showScreen(id) {
       document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
       document.getElementById(id).classList.add("active");
+      if (typeof updateSideButtons === "function") updateSideButtons();
     }
 
     function goHome() {
+      if (typeof updateSideButtons === 'function') updateSideButtons();
       if (typeof stopGazeMode === 'function') stopGazeMode();
       document.getElementById("round-badge").style.display = "none";
       document.getElementById("reset-btn").style.display = "none";
@@ -2124,6 +2260,7 @@
     }
 
     function goRoster() {
+      if (typeof updateSideButtons === 'function') updateSideButtons();
       if (typeof stopGazeMode === 'function') stopGazeMode();
       document.getElementById("round-badge").style.display = "none";
       document.getElementById("reset-btn").style.display = "none";
@@ -2133,6 +2270,7 @@
     }
 
     function goHowTo() {
+      if (typeof updateSideButtons === 'function') updateSideButtons();
       if (typeof stopGazeMode === 'function') stopGazeMode();
       document.getElementById("round-badge").style.display = "none";
       document.getElementById("reset-btn").style.display = "none";
@@ -2142,6 +2280,7 @@
     }
 
     function goSetup() {
+      if (typeof updateSideButtons === 'function') updateSideButtons();
       if (typeof stopGazeMode === 'function') stopGazeMode();
       document.getElementById("round-badge").style.display = "none";
       document.getElementById("reset-btn").style.display = "none";
@@ -2847,13 +2986,15 @@
       if (!t || t.status !== "exploring") return;
       t.choice = choice;
       playTone(choice === "go" ? 520 : 380, 0.08, "sine", 0, 0.09);
-      if (gazeEnabled && t.id === gazeTargetTeamId) {
+      if (t.id === gazeTargetTeamId) {
         resetDwellState();
         pickNextGazeTargetTeam();
-        if (gazeTargetTeamId !== null) {
-          resetGazeCalibration();
-        } else {
-          hideCalibOverlay();
+        if (gazeEnabled) {
+          if (gazeTargetTeamId !== null) {
+            resetGazeCalibration();
+          } else {
+            hideCalibOverlay();
+          }
         }
       }
       renderTeams();
@@ -2867,7 +3008,7 @@
 
       grid.innerHTML = teams.map(t => {
         const cardClass = t.status === "returned" ? "returned" : (t.status === "busted" ? "busted" : "");
-        const isGazeTarget = gazeEnabled && t.status === "exploring" && phase === "choosing" && t.id === gazeTargetTeamId;
+        const isGazeTarget = t.status === "exploring" && phase === "choosing" && t.id === gazeTargetTeamId;
         let repHtml = "";
         if (t.members && t.members.length > 0 && t.status === "exploring") {
           const rep = t.members[t.repIdx % t.members.length];
@@ -2903,24 +3044,10 @@
           const backBtnId = isGazeTarget ? 'id="gaze-btn-back"' : '';
           const goBar = isGazeTarget ? '<div id="gaze-dwell-go" class="dwell-progress"></div>' : '';
           const backBar = isGazeTarget ? '<div id="gaze-dwell-back" class="dwell-progress"></div>' : '';
-          const calibOpenClass = (isGazeTarget && (autoCalibState === "waiting" || autoCalibState === "sampling")) ? "open" : "";
-          const calibLabelText = autoCalibState === "sampling" ? "そのまま！" : "ここを見てね";
-          const inlineCalibHtml = isGazeTarget ? `
-            <div id="gaze-inline-calib" class="gaze-inline-calib ${calibOpenClass}">
-              <div id="gaze-inline-ring" class="gaze-inline-ring">
-                <div class="gaze-inline-inner">
-                  <div class="gaze-inline-icon">🎯</div>
-                </div>
-              </div>
-              <div id="gaze-inline-label" class="gaze-inline-label">${calibLabelText}</div>
-            </div>
-          ` : '';
           actionHtml = `
             <div class="choice-buttons">
               <button ${goBtnId} class="choice-btn go ${t.choice === "go" ? "selected" : ""}" ${disabledAttr} onclick="event.stopPropagation(); selectChoice(${t.id}, 'go')"><span>おかわり！</span>${goBar}</button>
               <button ${backBtnId} class="choice-btn back ${t.choice === "back" ? "selected" : ""}" ${disabledAttr} onclick="event.stopPropagation(); selectChoice(${t.id}, 'back')"><span>ごちそうさま</span>${bonusBadge}${backBar}</button>
-              ${isGazeTarget ? '<div id="gaze-pointer-dot" class="gaze-pointer-dot"></div>' : ''}
-              ${inlineCalibHtml}
             </div>
           `;
         } else if (t.status === "returned") {
@@ -2939,7 +3066,7 @@
           : "";
 
         return `
-          <div class="team-card ${cardClass} ${isGazeTarget ? "gaze-target-team" : ""}" style="border-top: 6px solid ${t.color};" onclick="if(gazeEnabled) setGazeTargetTeam(${t.id})">
+          <div class="team-card ${cardClass} ${isGazeTarget ? "gaze-target-team" : ""}" style="border-top: 6px solid ${t.color};" onclick="setGazeTargetTeam(${t.id})">
             <div class="team-header">
               <span class="team-name-wrap">
                 <span class="color-dot" style="background:${t.color};"></span>
@@ -2959,6 +3086,7 @@
           </div>
         `;
       }).join("");
+      updateSideButtons();
     }
 
     function updateMainButton() {
@@ -3126,26 +3254,27 @@
 
         renderStatus();
         renderHistory();
-        if (gazeEnabled) {
-          resetDwellState();
-          gazeCooldownUntil = Date.now() + TOUCH_COOLDOWN_MS;
-          if (phase === "choosing") {
-            ensureValidGazeTargetTeam();
+        resetDwellState();
+        if (phase === "choosing") {
+          ensureValidGazeTargetTeam();
+          if (gazeEnabled) {
+            gazeCooldownUntil = Date.now() + TOUCH_COOLDOWN_MS;
             if (gazeTargetTeamId !== null) {
               resetGazeCalibration();
             }
-          } else {
-            gazeTargetTeamId = null;
-            hideCalibOverlay();
           }
-          updateGazeTargetLabel();
+        } else {
+          gazeTargetTeamId = null;
+          hideCalibOverlay();
         }
+        updateGazeTargetLabel();
         renderTeams();
         updateMainButton();
       }, 750);
     }
 
     function showResults() {
+      if (typeof updateSideButtons === 'function') updateSideButtons();
       if (gazeEnabled) {
         gazeTargetTeamId = null;
         resetDwellState();
@@ -3173,7 +3302,7 @@
 
 
     // === 視線入力システム (MediaPipe FaceLandmarker / マーブルアート風の滑らかな追従 + 0.5秒自動正面合わせ) ===
-    const GAZE_LR_THRESHOLD = 0.09;
+    const GAZE_LR_THRESHOLD = 0;
     const GAZE_SLIDER_FULL_SCALE = 0.30;
     const AUTO_CALIB_DURATION_MS = 1500;
     const FACE_LOST_RECALIB_MS = 800;
@@ -3332,7 +3461,7 @@
       resetGazeCalibration();
       renderTeams();
       updateGazeTargetLabel();
-      showToast("👁️ 視線入力ON！ボタンの間の🎯を1.5秒見てね");
+      showToast("👁️ 視線入力ON！画面中央を1.5秒見て正面を合わせてね");
 
       if (!gazeRafId) gazeRafId = requestAnimationFrame(gazeLoop);
     }
@@ -3401,28 +3530,74 @@
     }
 
     function showCalibOverlay(msg, progress01) {
-      const inline = document.getElementById("gaze-inline-calib");
-      const ring = document.getElementById("gaze-inline-ring");
-      const label = document.getElementById("gaze-inline-label");
       const overlay = document.getElementById("gaze-calib-overlay");
-      if (overlay) overlay.classList.remove("open");
-
-      if (!inline || !ring || !label) return;
+      const circle = document.getElementById("gaze-calib-circle");
+      const msgEl = document.getElementById("gaze-calib-msg");
+      if (!overlay || !circle || !msgEl) return;
       if (phase !== "choosing" || gazeTargetTeamId === null) {
-        inline.classList.remove("open");
+        overlay.classList.remove("open");
         return;
       }
-      label.textContent = msg;
+      msgEl.textContent = msg;
       const deg = Math.round(clampVal(0, 1, progress01) * 360);
-      ring.style.background = `conic-gradient(#ffd166 ${deg}deg, rgba(255,255,255,0.25) ${deg}deg)`;
-      inline.classList.add("open");
+      circle.style.background = `conic-gradient(#ffd166 ${deg}deg, rgba(255,255,255,0.18) ${deg}deg)`;
+      overlay.classList.add("open");
     }
 
     function hideCalibOverlay() {
-      const inline = document.getElementById("gaze-inline-calib");
-      if (inline) inline.classList.remove("open");
       const overlay = document.getElementById("gaze-calib-overlay");
       if (overlay) overlay.classList.remove("open");
+    }
+
+    function handleSideChoice(choice) {
+      if (phase !== "choosing") return;
+      ensureValidGazeTargetTeam();
+      if (gazeTargetTeamId === null) return;
+      selectChoice(gazeTargetTeamId, choice, false);
+    }
+
+    function updateSideButtons() {
+      const goBtn = document.getElementById("side-btn-go");
+      const backBtn = document.getElementById("side-btn-back");
+      if (!goBtn || !backBtn) return;
+
+      const gameActive = document.getElementById("game-screen").classList.contains("active");
+      if (!gameActive || phase !== "choosing") {
+        goBtn.classList.remove("visible");
+        backBtn.classList.remove("visible");
+        return;
+      }
+
+      ensureValidGazeTargetTeam();
+      const target = teams.find(t => t.id === gazeTargetTeamId && t.status === "exploring");
+      if (!target) {
+        goBtn.classList.remove("visible");
+        backBtn.classList.remove("visible");
+        return;
+      }
+
+      const backCount = teams.filter(x => x.status === "exploring" && x.choice === "back").length;
+      const effectiveBackCount = target.choice === "back" ? backCount : backCount + 1;
+      const bonusIfReturn = Math.floor(leftoverGems / effectiveBackCount);
+
+      const repName = (target.members && target.members.length > 0)
+        ? target.members[target.repIdx % target.members.length].name
+        : "";
+      const subText = repName ? `${target.name}・${repName}` : target.name;
+
+      document.getElementById("side-go-sub").textContent = subText;
+      document.getElementById("side-back-sub").textContent = subText;
+
+      const bonusEl = document.getElementById("side-back-bonus");
+      if (leftoverGems > 0) {
+        bonusEl.textContent = `戻れば+${bonusIfReturn}点`;
+        bonusEl.style.display = "inline-block";
+      } else {
+        bonusEl.style.display = "none";
+      }
+
+      goBtn.classList.add("visible");
+      backBtn.classList.add("visible");
     }
 
     function ensureValidGazeTargetTeam() {
@@ -3495,16 +3670,15 @@
       dwellLeftMs = 0;
       dwellRightMs = 0;
       lastGazeLoopTime = 0;
-      const goBar = document.getElementById("gaze-dwell-go");
-      const backBar = document.getElementById("gaze-dwell-back");
-      if (goBar) goBar.style.width = "0%";
-      if (backBar) backBar.style.width = "0%";
+      ["gaze-dwell-go", "gaze-dwell-back", "side-dwell-go", "side-dwell-back"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.width = "0%";
+      });
     }
 
     function resetSeesawStyles() {
-      const goBtn = document.getElementById("gaze-btn-go");
-      const backBtn = document.getElementById("gaze-btn-back");
-      [goBtn, backBtn].forEach(b => {
+      ["gaze-btn-go", "gaze-btn-back", "side-btn-go", "side-btn-back"].forEach(id => {
+        const b = document.getElementById(id);
         if (!b) return;
         b.style.transform = "";
         b.style.opacity = "";
@@ -3514,47 +3688,46 @@
     }
 
     function applySeesawFeedback(score) {
-      const goBtn = document.getElementById("gaze-btn-go");
-      const backBtn = document.getElementById("gaze-btn-back");
-      if (!goBtn || !backBtn || goBtn.disabled || backBtn.disabled) return;
-
       const lean = clampVal(-1, 1, score / 0.32);
-      if (Math.abs(lean) < 0.08) {
-        resetSeesawStyles();
-        return;
-      }
-      goBtn.classList.add("gaze-scaled");
-      backBtn.classList.add("gaze-scaled");
-
       const mag = Math.abs(lean);
-      const upScale = 1 + mag * 0.055;
-      const downScale = 1 - mag * 0.055;
+      const upScale = 1 + mag * 0.06;
+      const downScale = 1 - mag * 0.06;
       const upBright = 1 + mag * 0.14;
       const downBright = 1 - mag * 0.22;
       const downSat = 1 - mag * 0.35;
       const downOp = 1 - mag * 0.36;
 
-      if (lean < 0) {
-        goBtn.style.transform = `scale(${upScale.toFixed(3)})`;
-        goBtn.style.filter = `brightness(${upBright.toFixed(3)})`;
-        goBtn.style.opacity = "1";
+      const pairs = [
+        [document.getElementById("gaze-btn-go"), document.getElementById("gaze-btn-back"), ""],
+        [document.getElementById("side-btn-go"), document.getElementById("side-btn-back"), "translateY(-50%) "]
+      ];
 
-        backBtn.style.transform = `scale(${downScale.toFixed(3)})`;
-        backBtn.style.filter = `brightness(${downBright.toFixed(3)}) saturate(${downSat.toFixed(3)})`;
-        backBtn.style.opacity = downOp.toFixed(3);
-      } else {
-        backBtn.style.transform = `scale(${upScale.toFixed(3)})`;
-        backBtn.style.filter = `brightness(${upBright.toFixed(3)})`;
-        backBtn.style.opacity = "1";
+      pairs.forEach(([goBtn, backBtn, baseTx]) => {
+        if (!goBtn || !backBtn || goBtn.disabled || backBtn.disabled) return;
+        goBtn.classList.add("gaze-scaled");
+        backBtn.classList.add("gaze-scaled");
+        if (lean < 0) {
+          goBtn.style.transform = `${baseTx}scale(${upScale.toFixed(3)})`;
+          goBtn.style.filter = `brightness(${upBright.toFixed(3)})`;
+          goBtn.style.opacity = "1";
 
-        goBtn.style.transform = `scale(${downScale.toFixed(3)})`;
-        goBtn.style.filter = `brightness(${downBright.toFixed(3)}) saturate(${downSat.toFixed(3)})`;
-        goBtn.style.opacity = downOp.toFixed(3);
-      }
+          backBtn.style.transform = `${baseTx}scale(${downScale.toFixed(3)})`;
+          backBtn.style.filter = `brightness(${downBright.toFixed(3)}) saturate(${downSat.toFixed(3)})`;
+          backBtn.style.opacity = downOp.toFixed(3);
+        } else {
+          backBtn.style.transform = `${baseTx}scale(${upScale.toFixed(3)})`;
+          backBtn.style.filter = `brightness(${upBright.toFixed(3)})`;
+          backBtn.style.opacity = "1";
+
+          goBtn.style.transform = `${baseTx}scale(${downScale.toFixed(3)})`;
+          goBtn.style.filter = `brightness(${downBright.toFixed(3)}) saturate(${downSat.toFixed(3)})`;
+          goBtn.style.opacity = downOp.toFixed(3);
+        }
+      });
     }
 
     function hideGazePointer() {
-      const ptr = document.getElementById("gaze-pointer-dot");
+      const ptr = document.getElementById("gaze-screen-pointer");
       if (ptr) ptr.classList.remove("visible");
     }
 
@@ -3564,7 +3737,7 @@
     }
 
     function updateGazePointerUI(score) {
-      const ptr = document.getElementById("gaze-pointer-dot");
+      const ptr = document.getElementById("gaze-screen-pointer");
       if (!ptr) return;
       const showPtr = document.getElementById("gaze-pointer-toggle")?.checked ?? false;
       if (!showPtr || !gazeEnabled || autoCalibState !== "done" || phase !== "choosing" || gazeTargetTeamId === null) {
@@ -3681,15 +3854,11 @@
             // マーブルアートと同じ滑らかな追従 (0.6 / 0.4)
             smoothedGazeScore = smoothedGazeScore * 0.6 + calibratedScore * 0.4;
 
-            let dir = "center";
-            let status = canSelectChoice ? "● まんなか" : "● 待機中（めくってね）";
-            if (smoothedGazeScore < -GAZE_LR_THRESHOLD) {
-              dir = "left";
-              status = canSelectChoice ? "◀ おかわり！を注視中" : "◀ 左（待機中）";
-            } else if (smoothedGazeScore > GAZE_LR_THRESHOLD) {
-              dir = "right";
-              status = canSelectChoice ? "ごちそうさまを注視中 ▶" : "右（待機中） ▶";
-            }
+            // 中央デッドゾーンなし：中央より左ならおかわり！、中央より右ならごちそうさま
+            const dir = smoothedGazeScore < 0 ? "left" : "right";
+            const status = dir === "left"
+              ? (canSelectChoice ? "◀ おかわり！を注視中" : "◀ 左（待機中）")
+              : (canSelectChoice ? "ごちそうさまを注視中 ▶" : "右（待機中） ▶");
 
             updateSliderUI(smoothedGazeScore, dir, status);
 
@@ -3703,6 +3872,8 @@
               const showGauge = document.getElementById("gaze-gauge-toggle")?.checked ?? true;
               const goBar = document.getElementById("gaze-dwell-go");
               const backBar = document.getElementById("gaze-dwell-back");
+              const sideGoBar = document.getElementById("side-dwell-go");
+              const sideBackBar = document.getElementById("side-dwell-back");
 
               const dt = lastGazeLoopTime > 0 ? clampVal(0, 120, now - lastGazeLoopTime) : 0;
               lastGazeLoopTime = now;
@@ -3710,15 +3881,19 @@
               if (Date.now() >= gazeCooldownUntil) {
                 if (dir === "left") {
                   dwellLeftMs += dt;
-                } else if (dir === "right") {
+                } else {
                   dwellRightMs += dt;
                 }
               }
 
               const leftPct = clampVal(0, 100, (dwellLeftMs / GAZE_DURATION_MS) * 100);
               const rightPct = clampVal(0, 100, (dwellRightMs / GAZE_DURATION_MS) * 100);
-              if (goBar) goBar.style.width = showGauge ? `${leftPct.toFixed(1)}%` : "0%";
-              if (backBar) backBar.style.width = showGauge ? `${rightPct.toFixed(1)}%` : "0%";
+              const leftW = showGauge ? `${leftPct.toFixed(1)}%` : "0%";
+              const rightW = showGauge ? `${rightPct.toFixed(1)}%` : "0%";
+              if (goBar) goBar.style.width = leftW;
+              if (backBar) backBar.style.width = rightW;
+              if (sideGoBar) sideGoBar.style.width = leftW;
+              if (sideBackBar) sideBackBar.style.width = rightW;
 
               if (dwellLeftMs >= GAZE_DURATION_MS || dwellRightMs >= GAZE_DURATION_MS) {
                 const chosen = dwellLeftMs >= GAZE_DURATION_MS ? "go" : "back";
