@@ -6,7 +6,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>おかわり争奪ゲーム！！ v2.6</title>
+  <title>おかわり争奪ゲーム！！ v2.7</title>
   <style>
     :root {
       --bg: #241911;
@@ -1169,11 +1169,258 @@
       flex-wrap: wrap;
       justify-content: center;
     }
+
+    /* === 視線入力システム UI (v2.7) === */
+    .gaze-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(20, 14, 10, 0.72);
+      border: 1.5px solid rgba(255, 190, 59, 0.45);
+      border-radius: 12px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      backdrop-filter: blur(4px);
+    }
+
+    .gaze-bar-left, .gaze-bar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .gaze-toggle-btn {
+      background: rgba(33, 118, 255, 0.25);
+      color: #fff;
+      border: 2px solid #5fa8ff;
+      border-radius: 10px;
+      padding: 7px 14px;
+      font-size: 0.95rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .gaze-toggle-btn.active {
+      background: linear-gradient(180deg, #ffd166, #e09f2d);
+      color: var(--text-dark);
+      border-color: #fff;
+    }
+
+    .gaze-target-pill {
+      font-size: 0.9rem;
+      font-weight: bold;
+      color: #ffd166;
+      background: rgba(255, 190, 59, 0.14);
+      border: 1px solid rgba(255, 190, 59, 0.5);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .gaze-mini-video {
+      width: 64px;
+      height: 48px;
+      border-radius: 8px;
+      object-fit: cover;
+      transform: scaleX(-1);
+      border: 2px solid rgba(255, 255, 255, 0.45);
+      background: #000;
+      display: none;
+    }
+
+    .gaze-mini-video.visible {
+      display: block;
+    }
+
+    /* コンパクト矢印スライダー (◀ ● ▶) */
+    .gaze-slider-wrap {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 210px;
+      max-width: 420px;
+    }
+
+    .gaze-slider-wrap.visible {
+      display: flex;
+    }
+
+    .gaze-arrow {
+      font-size: 1.1rem;
+      color: rgba(255, 255, 255, 0.45);
+      font-weight: 900;
+      transition: color 0.12s, transform 0.12s;
+    }
+
+    .gaze-arrow.lit {
+      color: #ffd166;
+      transform: scale(1.2);
+    }
+
+    .gaze-track {
+      position: relative;
+      flex: 1;
+      height: 12px;
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .gaze-track-center {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: rgba(255, 255, 255, 0.55);
+      transform: translateX(-50%);
+    }
+
+    .gaze-track-thresh {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: rgba(255, 209, 102, 0.65);
+    }
+
+    .gaze-track-fill {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: rgba(255, 209, 102, 0.55);
+      pointer-events: none;
+    }
+
+    .gaze-track-dot {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2px solid #2c1e12;
+      transform: translate(-50%, -50%);
+      transition: left 0.06s linear;
+      box-shadow: 0 0 6px rgba(0, 0, 0, 0.6);
+    }
+
+    .gaze-track-dot.lit {
+      background: #ffd166;
+    }
+
+    .gaze-status-text {
+      font-size: 0.85rem;
+      font-weight: bold;
+      color: #fff8eb;
+      white-space: nowrap;
+      min-width: 112px;
+      text-align: right;
+    }
+
+    /* 視線対象チームカードの強調 */
+    .team-card.gaze-target-team {
+      border-color: #ffd166;
+      box-shadow: 0 0 0 3px rgba(255, 209, 102, 0.55), 0 0 22px rgba(255, 209, 102, 0.35);
+    }
+
+    /* 2択ボタン内の注視ゲージ */
+    .choice-btn {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .choice-btn.gaze-scaled {
+      transition: transform 0.08s linear, opacity 0.08s linear, filter 0.08s linear;
+    }
+
+    .dwell-progress {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 6px;
+      width: 0%;
+      background: linear-gradient(90deg, #ffe066, #ffffff);
+      box-shadow: 0 0 8px rgba(255, 224, 102, 0.9);
+      pointer-events: none;
+    }
+
+    /* 中央フォーカスアニメーション (0.5秒自動正面合わせ中) */
+    .gaze-calib-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 900;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .gaze-calib-overlay.open {
+      display: flex;
+    }
+
+    .gaze-calib-circle {
+      position: relative;
+      width: 168px;
+      height: 168px;
+      border-radius: 50%;
+      background: conic-gradient(#ffd166 0deg, rgba(255, 255, 255, 0.18) 0deg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+      animation: calibRipple 1.6s ease-out infinite;
+    }
+
+    .gaze-calib-inner {
+      width: 146px;
+      height: 146px;
+      border-radius: 50%;
+      background: rgba(36, 25, 17, 0.94);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 8px;
+    }
+
+    .gaze-calib-emoji {
+      font-size: 3rem;
+      line-height: 1.05;
+    }
+
+    .gaze-calib-msg {
+      font-size: 0.92rem;
+      font-weight: 900;
+      color: #ffd166;
+      margin-top: 6px;
+      line-height: 1.25;
+    }
+
+    @keyframes calibRipple {
+      0% { box-shadow: 0 0 0 0 rgba(255, 209, 102, 0.6), 0 12px 32px rgba(0, 0, 0, 0.65); }
+      70% { box-shadow: 0 0 0 22px rgba(255, 209, 102, 0), 0 12px 32px rgba(0, 0, 0, 0.65); }
+      100% { box-shadow: 0 0 0 0 rgba(255, 209, 102, 0), 0 12px 32px rgba(0, 0, 0, 0.65); }
+    }
+
+    @media (max-height: 760px) {
+      .gaze-calib-circle { width: 136px; height: 136px; }
+      .gaze-calib-inner { width: 118px; height: 118px; }
+      .gaze-calib-emoji { font-size: 2.3rem; }
+      .gaze-calib-msg { font-size: 0.8rem; }
+      .gaze-bar { padding: 6px 10px; margin-bottom: 8px; }
+    }
   </style>
 </head>
 <body>
   <header>
-    <h1>おかわり争奪ゲーム！！ v2.6</h1>
+    <h1>おかわり争奪ゲーム！！ v2.7</h1>
     <div class="header-controls">
       <span id="round-badge" class="badge" style="display:none;">第 1 / 3 ラウンド</span>
       <button id="sound-btn" class="icon-btn" onclick="toggleSound()">🔊 音: ON</button>
@@ -1350,6 +1597,35 @@
 
   <!-- 6. ゲーム画面 -->
   <section id="game-screen" class="screen">
+    <!-- 視線入力バー -->
+    <div class="gaze-bar" id="gaze-bar">
+      <div class="gaze-bar-left">
+        <button id="gaze-toggle-btn" class="gaze-toggle-btn" onclick="toggleGazeMode()">👁️ 視線入力にする</button>
+        <button id="gaze-recalib-btn" class="icon-btn" onclick="resetGazeCalibration()" style="display:none;">🎯 正面リセット</button>
+        <span id="gaze-target-pill" class="gaze-target-pill" style="display:none;">対象：—</span>
+      </div>
+
+      <div id="gaze-slider-wrap" class="gaze-slider-wrap">
+        <span id="gaze-arrow-left" class="gaze-arrow">◀</span>
+        <div class="gaze-track">
+          <div class="gaze-track-thresh" style="left:36.8%;"></div>
+          <div class="gaze-track-center"></div>
+          <div class="gaze-track-thresh" style="left:63.2%;"></div>
+          <div id="gaze-track-fill" class="gaze-track-fill"></div>
+          <div id="gaze-track-dot" class="gaze-track-dot"></div>
+        </div>
+        <span id="gaze-arrow-right" class="gaze-arrow">▶</span>
+        <span id="gaze-status-text" class="gaze-status-text">準備中…</span>
+      </div>
+
+      <div class="gaze-bar-right">
+        <label id="gaze-gauge-label" style="display:none; font-size:0.84rem; align-items:center; gap:4px; cursor:pointer;">
+          <input type="checkbox" id="gaze-gauge-toggle" checked> ゲージ
+        </label>
+        <video id="gaze-video" autoplay playsinline muted class="gaze-mini-video"></video>
+      </div>
+    </div>
+
     <div class="status-strip">
       <div class="trap-status-wrap">
         <div class="trap-rule-badge">⚠ 同じハプニングが 2回 出るとギブアップ！</div>
@@ -1417,6 +1693,16 @@
       </div>
       <div style="font-size:0.82rem; color:rgba(255,248,235,0.75);">
         ※カメラが使えない場合は<button class="mini-btn" style="margin-left:4px;" onclick="fallbackToCameraInput()">端末のカメラ／ファイルで選ぶ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 自動正面合わせフォーカス表示 -->
+  <div id="gaze-calib-overlay" class="gaze-calib-overlay">
+    <div id="gaze-calib-circle" class="gaze-calib-circle">
+      <div class="gaze-calib-inner">
+        <div id="gaze-calib-emoji" class="gaze-calib-emoji">🍛</div>
+        <div id="gaze-calib-msg" class="gaze-calib-msg">ここを見てね</div>
       </div>
     </div>
   </div>
@@ -1737,6 +2023,7 @@
     }
 
     function goHome() {
+      if (typeof stopGazeMode === 'function') stopGazeMode();
       document.getElementById("round-badge").style.display = "none";
       document.getElementById("reset-btn").style.display = "none";
       document.getElementById("home-btn").style.display = "none";
@@ -1745,6 +2032,7 @@
     }
 
     function goRoster() {
+      if (typeof stopGazeMode === 'function') stopGazeMode();
       document.getElementById("round-badge").style.display = "none";
       document.getElementById("reset-btn").style.display = "none";
       document.getElementById("home-btn").style.display = "inline-block";
@@ -1753,6 +2041,7 @@
     }
 
     function goHowTo() {
+      if (typeof stopGazeMode === 'function') stopGazeMode();
       document.getElementById("round-badge").style.display = "none";
       document.getElementById("reset-btn").style.display = "none";
       document.getElementById("home-btn").style.display = "inline-block";
@@ -1761,6 +2050,7 @@
     }
 
     function goSetup() {
+      if (typeof stopGazeMode === 'function') stopGazeMode();
       document.getElementById("round-badge").style.display = "none";
       document.getElementById("reset-btn").style.display = "none";
       document.getElementById("home-btn").style.display = "inline-block";
@@ -2452,14 +2742,20 @@
       renderTeams();
     }
 
-    function selectChoice(teamId, choice) {
+    function selectChoice(teamId, choice, fromGaze = false) {
       if (phase !== "choosing") return;
+      if (!fromGaze && Date.now() < gazeCooldownUntil) return;
       const t = teams[teamId];
       if (!t || t.status !== "exploring") return;
       t.choice = choice;
       playTone(choice === "go" ? 520 : 380, 0.08, "sine", 0, 0.09);
+      if (gazeEnabled && t.id === gazeTargetTeamId) {
+        resetDwellState();
+        pickNextGazeTargetTeam();
+      }
       renderTeams();
       updateMainButton();
+      updateGazeTargetLabel();
     }
 
     function renderTeams() {
@@ -2499,10 +2795,14 @@
           const bonusBadge = leftoverGems > 0
             ? `<span class="solo-bonus-tag">戻れば+${bonusIfReturn}点</span>`
             : "";
+          const goBtnId = isGazeTarget ? 'id="gaze-btn-go"' : '';
+          const backBtnId = isGazeTarget ? 'id="gaze-btn-back"' : '';
+          const goBar = isGazeTarget ? '<div id="gaze-dwell-go" class="dwell-progress"></div>' : '';
+          const backBar = isGazeTarget ? '<div id="gaze-dwell-back" class="dwell-progress"></div>' : '';
           actionHtml = `
             <div class="choice-buttons">
-              <button class="choice-btn go ${t.choice === "go" ? "selected" : ""}" ${disabledAttr} onclick="selectChoice(${t.id}, 'go')"><span>おかわり！</span></button>
-              <button class="choice-btn back ${t.choice === "back" ? "selected" : ""}" ${disabledAttr} onclick="selectChoice(${t.id}, 'back')"><span>ごちそうさま</span>${bonusBadge}</button>
+              <button ${goBtnId} class="choice-btn go ${t.choice === "go" ? "selected" : ""}" ${disabledAttr} onclick="event.stopPropagation(); selectChoice(${t.id}, 'go')"><span>おかわり！</span>${goBar}</button>
+              <button ${backBtnId} class="choice-btn back ${t.choice === "back" ? "selected" : ""}" ${disabledAttr} onclick="event.stopPropagation(); selectChoice(${t.id}, 'back')"><span>ごちそうさま</span>${bonusBadge}${backBar}</button>
             </div>
           `;
         } else if (t.status === "returned") {
@@ -2520,8 +2820,9 @@
              </div>`
           : "";
 
+        const isGazeTarget = gazeEnabled && t.status === "exploring" && phase === "choosing" && t.id === gazeTargetTeamId;
         return `
-          <div class="team-card ${cardClass}" style="border-top: 6px solid ${t.color};">
+          <div class="team-card ${cardClass} ${isGazeTarget ? "gaze-target-team" : ""}" style="border-top: 6px solid ${t.color};" onclick="if(gazeEnabled) setGazeTargetTeam(${t.id})">
             <div class="team-header">
               <span class="team-name-wrap">
                 <span class="color-dot" style="background:${t.color};"></span>
@@ -2701,6 +3002,16 @@
 
         renderStatus();
         renderHistory();
+        if (gazeEnabled) {
+          resetDwellState();
+          gazeCooldownUntil = Date.now() + TOUCH_COOLDOWN_MS;
+          if (phase === "choosing") {
+            ensureValidGazeTargetTeam();
+          } else {
+            gazeTargetTeamId = null;
+          }
+          updateGazeTargetLabel();
+        }
         renderTeams();
         updateMainButton();
       }, 750);
@@ -2725,6 +3036,483 @@
       }).join("");
       showScreen("result-screen");
     }
+
+
+    // === 視線入力システム (MediaPipe FaceLandmarker / マーブルアート風の滑らかな追従 + 0.5秒自動正面合わせ) ===
+    const GAZE_LR_THRESHOLD = 0.09;
+    const GAZE_SLIDER_FULL_SCALE = 0.30;
+    const AUTO_CALIB_DURATION_MS = 500;
+    const FACE_LOST_RECALIB_MS = 800;
+    const GAZE_DURATION_MS = 2000;
+    const TOUCH_COOLDOWN_MS = 1000;
+
+    let gazeEnabled = false;
+    let gazeModelLoading = false;
+    let faceLandmarker = null;
+    let gazeStream = null;
+    let gazeRafId = null;
+    let lastVideoTime = -1;
+
+    let autoCalibState = "idle"; // 'idle' | 'waiting' | 'sampling' | 'done'
+    let autoCalibStartTime = 0;
+    let autoCalibSamples = [];
+    let gazeBaselineOffset = 0;
+    let smoothedGazeScore = 0;
+    let lastFaceSeenTime = 0;
+
+    let dwellDirection = "center"; // 'left' | 'right' | 'center'
+    let dwellStartTime = 0;
+    let gazeTargetTeamId = null;
+    let gazeCooldownUntil = 0;
+
+    function clampVal(min, max, v) {
+      return Math.max(min, Math.min(max, v));
+    }
+
+    function playCalibCue(done = false) {
+      try {
+        if (done) {
+          playTone(784, 0.1, "sine", 0, 0.1);
+          playTone(1046, 0.16, "triangle", 0.09, 0.12);
+        } else {
+          playTone(523, 0.07, "sine", 0, 0.08);
+        }
+      } catch (e) {}
+    }
+
+    async function loadFaceLandmarkerIfNeeded() {
+      if (faceLandmarker) return faceLandmarker;
+      if (gazeModelLoading) return null;
+      gazeModelLoading = true;
+      setGazeStatus("モデル読込中…");
+      try {
+        const vision = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs");
+        const { FilesetResolver, FaceLandmarker } = vision;
+        const filesetResolver = await FilesetResolver.forVisionTasks(
+          "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+        );
+        faceLandmarker = await FaceLandmarker.createFromOptions(filesetResolver, {
+          baseOptions: {
+            modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+            delegate: "GPU"
+          },
+          runningMode: "VIDEO",
+          numFaces: 1,
+          outputFaceBlendshapes: true,
+          minFaceDetectionConfidence: 0.35,
+          minFacePresenceConfidence: 0.35,
+          minTrackingConfidence: 0.35
+        });
+        return faceLandmarker;
+      } catch (err) {
+        console.warn("FaceLandmarker load error:", err);
+        showToast("視線モデルの読み込みに失敗しました");
+        return null;
+      } finally {
+        gazeModelLoading = false;
+      }
+    }
+
+    async function toggleGazeMode() {
+      if (gazeEnabled) {
+        stopGazeMode();
+      } else {
+        await startGazeMode();
+      }
+    }
+
+    async function startGazeMode() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast("この環境ではカメラ（視線入力）を使えません");
+        return;
+      }
+      const btn = document.getElementById("gaze-toggle-btn");
+      btn.textContent = "準備中…";
+      btn.disabled = true;
+
+      try {
+        const video = document.getElementById("gaze-video");
+        gazeStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user", width: { ideal: 320 }, height: { ideal: 240 } },
+          audio: false
+        });
+        video.srcObject = gazeStream;
+        await video.play().catch(() => {});
+
+        const model = await loadFaceLandmarkerIfNeeded();
+        if (!model) {
+          stopGazeMode();
+          return;
+        }
+
+        gazeEnabled = true;
+        lastVideoTime = -1;
+        gazeCooldownUntil = Date.now() + 400;
+        ensureValidGazeTargetTeam();
+
+        btn.textContent = "👆 タッチに戻す";
+        btn.classList.add("active");
+        btn.disabled = false;
+        document.getElementById("gaze-recalib-btn").style.display = "inline-block";
+        document.getElementById("gaze-slider-wrap").classList.add("visible");
+        document.getElementById("gaze-gauge-label").style.display = "inline-flex";
+        document.getElementById("gaze-target-pill").style.display = "inline-block";
+        video.classList.add("visible");
+
+        resetGazeCalibration();
+        renderTeams();
+        updateGazeTargetLabel();
+
+        if (!gazeRafId) gazeRafId = requestAnimationFrame(gazeLoop);
+      } catch (err) {
+        console.warn("Gaze camera start error:", err);
+        showToast("カメラの使用が許可されていません");
+        stopGazeMode();
+      }
+    }
+
+    function stopGazeMode() {
+      gazeEnabled = false;
+      autoCalibState = "idle";
+      smoothedGazeScore = 0;
+      gazeTargetTeamId = null;
+      resetDwellState();
+      resetSeesawStyles();
+
+      if (gazeRafId) {
+        cancelAnimationFrame(gazeRafId);
+        gazeRafId = null;
+      }
+      if (gazeStream) {
+        gazeStream.getTracks().forEach(t => t.stop());
+        gazeStream = null;
+      }
+      const video = document.getElementById("gaze-video");
+      if (video) {
+        video.srcObject = null;
+        video.classList.remove("visible");
+      }
+
+      const btn = document.getElementById("gaze-toggle-btn");
+      if (btn) {
+        btn.textContent = "👁️ 視線入力にする";
+        btn.classList.remove("active");
+        btn.disabled = false;
+      }
+      const recalibBtn = document.getElementById("gaze-recalib-btn");
+      if (recalibBtn) recalibBtn.style.display = "none";
+      const sliderWrap = document.getElementById("gaze-slider-wrap");
+      if (sliderWrap) sliderWrap.classList.remove("visible");
+      const gaugeLbl = document.getElementById("gaze-gauge-label");
+      if (gaugeLbl) gaugeLbl.style.display = "none";
+      const targetPill = document.getElementById("gaze-target-pill");
+      if (targetPill) targetPill.style.display = "none";
+      hideCalibOverlay();
+      if (document.getElementById("game-screen").classList.contains("active")) {
+        renderTeams();
+      }
+    }
+
+    function resetGazeCalibration() {
+      if (!gazeEnabled) return;
+      autoCalibState = "waiting";
+      autoCalibStartTime = 0;
+      autoCalibSamples = [];
+      smoothedGazeScore = 0;
+      resetDwellState();
+      resetSeesawStyles();
+      updateSliderUI(0, "center", "顔を探しています…");
+      showCalibOverlay("ここを見てね", 0);
+    }
+
+    function setGazeStatus(msg) {
+      const el = document.getElementById("gaze-status-text");
+      if (el) el.textContent = msg;
+    }
+
+    function showCalibOverlay(msg, progress01) {
+      const overlay = document.getElementById("gaze-calib-overlay");
+      const circle = document.getElementById("gaze-calib-circle");
+      const msgEl = document.getElementById("gaze-calib-msg");
+      if (!overlay || !circle || !msgEl) return;
+      if (phase !== "choosing") {
+        overlay.classList.remove("open");
+        return;
+      }
+      msgEl.textContent = msg;
+      const deg = Math.round(clampVal(0, 1, progress01) * 360);
+      circle.style.background = `conic-gradient(#ffd166 ${deg}deg, rgba(255,255,255,0.18) ${deg}deg)`;
+      overlay.classList.add("open");
+    }
+
+    function hideCalibOverlay() {
+      const overlay = document.getElementById("gaze-calib-overlay");
+      if (overlay) overlay.classList.remove("open");
+    }
+
+    function ensureValidGazeTargetTeam() {
+      const cur = teams.find(t => t.id === gazeTargetTeamId && t.status === "exploring" && t.choice === null);
+      if (cur) return;
+      pickNextGazeTargetTeam();
+    }
+
+    function pickNextGazeTargetTeam() {
+      const next = teams.find(t => t.status === "exploring" && t.choice === null);
+      gazeTargetTeamId = next ? next.id : null;
+    }
+
+    function setGazeTargetTeam(teamId) {
+      const t = teams.find(x => x.id === teamId && x.status === "exploring");
+      if (!t || phase !== "choosing") return;
+      gazeTargetTeamId = teamId;
+      resetDwellState();
+      renderTeams();
+      updateGazeTargetLabel();
+    }
+
+    function updateGazeTargetLabel() {
+      const pill = document.getElementById("gaze-target-pill");
+      if (!pill) return;
+      if (phase !== "choosing" || gazeTargetTeamId === null) {
+        pill.textContent = "対象：待機中";
+        return;
+      }
+      const t = teams.find(x => x.id === gazeTargetTeamId);
+      pill.textContent = t ? `対象：${t.name}` : "対象：待機中";
+    }
+
+    function computeTrimmedMean(samples) {
+      const sorted = [...samples].sort((a, b) => a - b);
+      if (sorted.length >= 5) {
+        const drop = Math.floor(sorted.length * 0.2);
+        const trimmed = sorted.slice(drop, sorted.length - drop);
+        return trimmed.reduce((s, v) => s + v, 0) / trimmed.length;
+      }
+      return sorted.reduce((s, v) => s + v, 0) / sorted.length;
+    }
+
+    function computeGlassesFriendlyScore(result) {
+      const lm = result.faceLandmarks[0];
+      const leftCheekX = lm[234].x;
+      const rightCheekX = lm[454].x;
+      const faceWidth = Math.max(0.05, Math.abs(rightCheekX - leftCheekX));
+      const faceCenterX = (leftCheekX + rightCheekX) / 2;
+      const headYawScore = -((lm[1].x - faceCenterX) / faceWidth) * 2.8;
+
+      const headTiltScore = -((lm[263].y - lm[33].y) / Math.max(0.04, Math.abs(lm[263].x - lm[33].x))) * 0.65;
+
+      let eyeScore = 0;
+      let eyeWeight = 0.15;
+      if (result.faceBlendshapes && result.faceBlendshapes[0] && result.faceBlendshapes[0].categories) {
+        const cats = {};
+        result.faceBlendshapes[0].categories.forEach(c => { cats[c.categoryName] = c.score; });
+        const lookLeft = ((cats.eyeLookOutLeft || 0) + (cats.eyeLookInRight || 0)) / 2;
+        const lookRight = ((cats.eyeLookOutRight || 0) + (cats.eyeLookInLeft || 0)) / 2;
+        const diff = lookRight - lookLeft;
+        eyeScore = diff * 2.1;
+        eyeWeight = Math.abs(diff) < 0.08 ? 0.15 : 0.35;
+      }
+
+      return clampVal(-1.8, 1.8, eyeScore * eyeWeight + headYawScore * 0.85 + headTiltScore * 0.25);
+    }
+
+    function resetDwellState() {
+      dwellDirection = "center";
+      dwellStartTime = 0;
+      const goBar = document.getElementById("gaze-dwell-go");
+      const backBar = document.getElementById("gaze-dwell-back");
+      if (goBar) goBar.style.width = "0%";
+      if (backBar) backBar.style.width = "0%";
+    }
+
+    function resetSeesawStyles() {
+      const goBtn = document.getElementById("gaze-btn-go");
+      const backBtn = document.getElementById("gaze-btn-back");
+      [goBtn, backBtn].forEach(b => {
+        if (!b) return;
+        b.style.transform = "";
+        b.style.opacity = "";
+        b.style.filter = "";
+        b.classList.remove("gaze-scaled");
+      });
+    }
+
+    function applySeesawFeedback(score) {
+      const goBtn = document.getElementById("gaze-btn-go");
+      const backBtn = document.getElementById("gaze-btn-back");
+      if (!goBtn || !backBtn || goBtn.disabled || backBtn.disabled) return;
+
+      const lean = clampVal(-1, 1, score / 0.32);
+      if (Math.abs(lean) < 0.08) {
+        resetSeesawStyles();
+        return;
+      }
+      goBtn.classList.add("gaze-scaled");
+      backBtn.classList.add("gaze-scaled");
+
+      const mag = Math.abs(lean);
+      const upScale = 1 + mag * 0.055;
+      const downScale = 1 - mag * 0.055;
+      const upBright = 1 + mag * 0.14;
+      const downBright = 1 - mag * 0.22;
+      const downSat = 1 - mag * 0.35;
+      const downOp = 1 - mag * 0.36;
+
+      if (lean < 0) {
+        goBtn.style.transform = `scale(${upScale.toFixed(3)})`;
+        goBtn.style.filter = `brightness(${upBright.toFixed(3)})`;
+        goBtn.style.opacity = "1";
+
+        backBtn.style.transform = `scale(${downScale.toFixed(3)})`;
+        backBtn.style.filter = `brightness(${downBright.toFixed(3)}) saturate(${downSat.toFixed(3)})`;
+        backBtn.style.opacity = downOp.toFixed(3);
+      } else {
+        backBtn.style.transform = `scale(${upScale.toFixed(3)})`;
+        backBtn.style.filter = `brightness(${upBright.toFixed(3)})`;
+        backBtn.style.opacity = "1";
+
+        goBtn.style.transform = `scale(${downScale.toFixed(3)})`;
+        goBtn.style.filter = `brightness(${downBright.toFixed(3)}) saturate(${downSat.toFixed(3)})`;
+        goBtn.style.opacity = downOp.toFixed(3);
+      }
+    }
+
+    function updateSliderUI(score, dir, statusText) {
+      const dot = document.getElementById("gaze-track-dot");
+      const fill = document.getElementById("gaze-track-fill");
+      const leftArrow = document.getElementById("gaze-arrow-left");
+      const rightArrow = document.getElementById("gaze-arrow-right");
+      if (!dot || !fill) return;
+
+      const norm = clampVal(-1, 1, score / GAZE_SLIDER_FULL_SCALE);
+      const pct = 50 + norm * 44;
+      dot.style.left = `${pct.toFixed(1)}%`;
+
+      if (pct < 50) {
+        fill.style.left = `${pct.toFixed(1)}%`;
+        fill.style.width = `${(50 - pct).toFixed(1)}%`;
+      } else {
+        fill.style.left = "50%";
+        fill.style.width = `${(pct - 50).toFixed(1)}%`;
+      }
+
+      const lit = dir !== "center";
+      dot.classList.toggle("lit", lit);
+      if (leftArrow) leftArrow.classList.toggle("lit", dir === "left");
+      if (rightArrow) rightArrow.classList.toggle("lit", dir === "right");
+      setGazeStatus(statusText);
+    }
+
+    function gazeLoop() {
+      if (!gazeEnabled) return;
+      const video = document.getElementById("gaze-video");
+      const now = performance.now();
+
+      if (video && video.readyState >= 2 && video.currentTime !== lastVideoTime && faceLandmarker) {
+        lastVideoTime = video.currentTime;
+        const result = faceLandmarker.detectForVideo(video, now);
+        const hasFace = result && result.faceLandmarks && result.faceLandmarks.length > 0;
+
+        if (phase !== "choosing" || gazeTargetTeamId === null) {
+          hideCalibOverlay();
+          resetDwellState();
+          resetSeesawStyles();
+          updateSliderUI(0, "center", hasFace ? "カードめくり中…" : "顔を探しています…");
+        } else if (!hasFace) {
+          resetDwellState();
+          resetSeesawStyles();
+          if (autoCalibState === "sampling") {
+            autoCalibState = "waiting";
+            autoCalibSamples = [];
+            showCalibOverlay("ここを見てね", 0);
+            updateSliderUI(0, "center", "顔を探しています…");
+          } else if (autoCalibState === "done" && now - lastFaceSeenTime >= FACE_LOST_RECALIB_MS) {
+            autoCalibState = "waiting";
+            autoCalibSamples = [];
+            showCalibOverlay("ここを見てね", 0);
+            updateSliderUI(0, "center", "顔が外れました");
+          } else if (autoCalibState === "waiting") {
+            showCalibOverlay("ここを見てね", 0);
+            updateSliderUI(0, "center", "顔を探しています…");
+          }
+        } else {
+          lastFaceSeenTime = now;
+          const combinedRaw = computeGlassesFriendlyScore(result);
+
+          if (autoCalibState === "waiting") {
+            autoCalibState = "sampling";
+            autoCalibStartTime = now;
+            autoCalibSamples = [combinedRaw];
+            playCalibCue(false);
+            showCalibOverlay("そのまま まっすぐ！", 0.08);
+            updateSliderUI(0, "center", "正面合わせ中…");
+          } else if (autoCalibState === "sampling") {
+            autoCalibSamples.push(combinedRaw);
+            const elapsed = now - autoCalibStartTime;
+            const prog = clampVal(0, 1, elapsed / AUTO_CALIB_DURATION_MS);
+            showCalibOverlay("そのまま まっすぐ！", prog);
+            updateSliderUI(0, "center", "正面合わせ中…");
+            if (elapsed >= AUTO_CALIB_DURATION_MS && autoCalibSamples.length >= 3) {
+              gazeBaselineOffset = computeTrimmedMean(autoCalibSamples);
+              smoothedGazeScore = 0;
+              autoCalibState = "done";
+              hideCalibOverlay();
+              playCalibCue(true);
+            }
+          } else if (autoCalibState === "done") {
+            hideCalibOverlay();
+            const calibratedScore = clampVal(-1, 1, combinedRaw - gazeBaselineOffset);
+            // マーブルアートと同じ滑らかな追従 (0.6 / 0.4)
+            smoothedGazeScore = smoothedGazeScore * 0.6 + calibratedScore * 0.4;
+
+            let dir = "center";
+            let status = "● まんなか";
+            if (smoothedGazeScore < -GAZE_LR_THRESHOLD) {
+              dir = "left";
+              status = "◀ おかわり！を注視中";
+            } else if (smoothedGazeScore > GAZE_LR_THRESHOLD) {
+              dir = "right";
+              status = "ごちそうさまを注視中 ▶";
+            }
+
+            updateSliderUI(smoothedGazeScore, dir, status);
+            applySeesawFeedback(smoothedGazeScore);
+
+            const showGauge = document.getElementById("gaze-gauge-toggle")?.checked ?? true;
+            const goBar = document.getElementById("gaze-dwell-go");
+            const backBar = document.getElementById("gaze-dwell-back");
+
+            if (dir === "center" || Date.now() < gazeCooldownUntil) {
+              resetDwellState();
+            } else {
+              if (dir !== dwellDirection) {
+                dwellDirection = dir;
+                dwellStartTime = now;
+              }
+              const elapsed = now - dwellStartTime;
+              const pct = clampVal(0, 100, (elapsed / GAZE_DURATION_MS) * 100);
+              if (goBar) goBar.style.width = (showGauge && dir === "left") ? `${pct.toFixed(1)}%` : "0%";
+              if (backBar) backBar.style.width = (showGauge && dir === "right") ? `${pct.toFixed(1)}%` : "0%";
+
+              if (elapsed >= GAZE_DURATION_MS) {
+                const chosen = dir === "left" ? "go" : "back";
+                const tid = gazeTargetTeamId;
+                resetDwellState();
+                resetSeesawStyles();
+                gazeCooldownUntil = Date.now() + TOUCH_COOLDOWN_MS;
+                selectChoice(tid, chosen, true);
+              }
+            }
+          }
+        }
+      }
+
+      gazeRafId = requestAnimationFrame(gazeLoop);
+    }
+
+    window.addEventListener("orientationchange", () => {
+      if (gazeEnabled) resetGazeCalibration();
+    });
 
     loadRoster();
     renderCardPreview();
