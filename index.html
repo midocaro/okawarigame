@@ -6,7 +6,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>おかわり争奪ゲーム！！ v2.9</title>
+  <title>おかわり争奪ゲーム！！ v2.10</title>
   <style>
     :root {
       --bg: #241911;
@@ -1487,7 +1487,7 @@
 </head>
 <body>
   <header>
-    <h1>おかわり争奪ゲーム！！ v2.9</h1>
+    <h1>おかわり争奪ゲーム！！ v2.10</h1>
     <div class="header-controls">
       <span id="round-badge" class="badge" style="display:none;">第 1 / 3 ラウンド</span>
       <button id="sound-btn" class="icon-btn" onclick="toggleSound()">🔊 音: ON</button>
@@ -3168,8 +3168,9 @@
     let smoothedGazeScore = 0;
     let lastFaceSeenTime = 0;
 
-    let dwellDirection = "center"; // 'left' | 'right' | 'center'
-    let dwellStartTime = 0;
+    let dwellLeftMs = 0;
+    let dwellRightMs = 0;
+    let lastGazeLoopTime = 0;
     let gazeTargetTeamId = null;
     let gazeCooldownUntil = 0;
 
@@ -3460,8 +3461,9 @@
     }
 
     function resetDwellState() {
-      dwellDirection = "center";
-      dwellStartTime = 0;
+      dwellLeftMs = 0;
+      dwellRightMs = 0;
+      lastGazeLoopTime = 0;
       const goBar = document.getElementById("gaze-dwell-go");
       const backBar = document.getElementById("gaze-dwell-back");
       if (goBar) goBar.style.width = "0%";
@@ -3575,7 +3577,7 @@
           resetSeesawStyles();
           updateSliderUI(0, "center", hasFace ? "カードをめくってね" : "顔を探しています…");
         } else if (!hasFace) {
-          resetDwellState();
+          lastGazeLoopTime = 0;
           resetSeesawStyles();
           if (autoCalibState === "sampling") {
             autoCalibState = "waiting";
@@ -3585,6 +3587,7 @@
           } else if (autoCalibState === "done" && now - lastFaceSeenTime >= FACE_LOST_RECALIB_MS) {
             autoCalibState = "waiting";
             autoCalibSamples = [];
+            resetDwellState();
             showCalibOverlay("ここを見てね", 0);
             updateSliderUI(0, "center", "顔が外れました");
           } else if (autoCalibState === "waiting") {
@@ -3643,26 +3646,29 @@
               const goBar = document.getElementById("gaze-dwell-go");
               const backBar = document.getElementById("gaze-dwell-back");
 
-              if (dir === "center" || Date.now() < gazeCooldownUntil) {
-                resetDwellState();
-              } else {
-                if (dir !== dwellDirection) {
-                  dwellDirection = dir;
-                  dwellStartTime = now;
-                }
-                const dwellElapsed = now - dwellStartTime;
-                const pct = clampVal(0, 100, (dwellElapsed / GAZE_DURATION_MS) * 100);
-                if (goBar) goBar.style.width = (showGauge && dir === "left") ? `${pct.toFixed(1)}%` : "0%";
-                if (backBar) backBar.style.width = (showGauge && dir === "right") ? `${pct.toFixed(1)}%` : "0%";
+              const dt = lastGazeLoopTime > 0 ? clampVal(0, 120, now - lastGazeLoopTime) : 0;
+              lastGazeLoopTime = now;
 
-                if (dwellElapsed >= GAZE_DURATION_MS) {
-                  const chosen = dir === "left" ? "go" : "back";
-                  const tid = gazeTargetTeamId;
-                  resetDwellState();
-                  resetSeesawStyles();
-                  gazeCooldownUntil = Date.now() + TOUCH_COOLDOWN_MS;
-                  selectChoice(tid, chosen, true);
+              if (Date.now() >= gazeCooldownUntil) {
+                if (dir === "left") {
+                  dwellLeftMs += dt;
+                } else if (dir === "right") {
+                  dwellRightMs += dt;
                 }
+              }
+
+              const leftPct = clampVal(0, 100, (dwellLeftMs / GAZE_DURATION_MS) * 100);
+              const rightPct = clampVal(0, 100, (dwellRightMs / GAZE_DURATION_MS) * 100);
+              if (goBar) goBar.style.width = showGauge ? `${leftPct.toFixed(1)}%` : "0%";
+              if (backBar) backBar.style.width = showGauge ? `${rightPct.toFixed(1)}%` : "0%";
+
+              if (dwellLeftMs >= GAZE_DURATION_MS || dwellRightMs >= GAZE_DURATION_MS) {
+                const chosen = dwellLeftMs >= GAZE_DURATION_MS ? "go" : "back";
+                const tid = gazeTargetTeamId;
+                resetDwellState();
+                resetSeesawStyles();
+                gazeCooldownUntil = Date.now() + TOUCH_COOLDOWN_MS;
+                selectChoice(tid, chosen, true);
               }
             }
           }
