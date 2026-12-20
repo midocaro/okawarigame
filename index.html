@@ -6,7 +6,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>おかわり争奪ゲーム！！ v2.12</title>
+  <title>おかわり争奪ゲーム！！ v2.13</title>
   <style>
     :root {
       --bg: #241911;
@@ -1622,11 +1622,161 @@
       .side-choice-icon { font-size: 2rem; }
       .side-choice-title { font-size: 0.92rem; }
     }
+
+    /* === 3モード切替 & 音声入力（心電図ポインタ）UI (v2.13) === */
+    .mode-switch-group {
+      display: inline-flex;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1.5px solid rgba(255, 190, 59, 0.45);
+      border-radius: 10px;
+      padding: 2px;
+      gap: 3px;
+    }
+
+    .mode-btn {
+      background: transparent;
+      color: rgba(255, 248, 235, 0.85);
+      border: none;
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 0.9rem;
+      font-weight: 900;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .mode-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .mode-btn.active {
+      background: linear-gradient(180deg, #ffd166, #e09f2d);
+      color: var(--text-dark);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+
+    .mode-btn:disabled {
+      opacity: 0.5;
+      cursor: wait;
+    }
+
+    .voice-controls-wrap {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      flex: 1;
+      justify-content: center;
+    }
+
+    .voice-controls-wrap.visible {
+      display: flex;
+    }
+
+    .voice-meter-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.84rem;
+      font-weight: bold;
+    }
+
+    .voice-meter-track {
+      position: relative;
+      width: 110px;
+      height: 12px;
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .voice-meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #2ecc71, #ffd166, #ff4d5a);
+      transition: width 0.04s linear;
+    }
+
+    .voice-meter-thresh {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #fff;
+      box-shadow: 0 0 4px #000;
+    }
+
+    .voice-ctrl-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.84rem;
+      font-weight: bold;
+      color: #fff8eb;
+    }
+
+    .voice-ctrl-item input[type="range"] {
+      width: 90px;
+      accent-color: #ffd166;
+      cursor: pointer;
+    }
+
+    .voice-speed-select {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      border: 1px solid rgba(255, 190, 59, 0.55);
+      border-radius: 7px;
+      padding: 3px 6px;
+      font-size: 0.84rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .voice-speed-select option {
+      background: #2c1e12;
+      color: #fff;
+    }
+
+    /* ボタン上を走る心電図キャンバス */
+    .voice-ecg-canvas {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: -18px;
+      width: 100%;
+      height: calc(100% + 22px);
+      pointer-events: none;
+      z-index: 25;
+      display: block;
+    }
+
+    /* 音声モード時の左右ボタン（表示専用・タッチ無効） */
+    .side-choice-btn.voice-display-only {
+      pointer-events: none;
+      opacity: 0.72;
+      border-style: dashed;
+    }
+
+    .side-choice-btn.voice-chosen-flash {
+      opacity: 1 !important;
+      border-style: solid !important;
+      border-color: #fff !important;
+      transform: translateY(-50%) scale(1.12) !important;
+      filter: brightness(1.25) !important;
+      box-shadow: 0 0 0 5px #ffd166, 0 0 36px rgba(255, 209, 102, 0.95) !important;
+      z-index: 650;
+    }
+
+    .side-choice-btn.voice-other-dim {
+      opacity: 0.3 !important;
+      filter: saturate(0.4) !important;
+    }
   </style>
 </head>
 <body>
   <header>
-    <h1>おかわり争奪ゲーム！！ v2.12</h1>
+    <h1>おかわり争奪ゲーム！！ v2.13</h1>
     <div class="header-controls">
       <span id="round-badge" class="badge" style="display:none;">第 1 / 3 ラウンド</span>
       <button id="sound-btn" class="icon-btn" onclick="toggleSound()">🔊 音: ON</button>
@@ -1803,10 +1953,14 @@
 
   <!-- 6. ゲーム画面 -->
   <section id="game-screen" class="screen">
-    <!-- 視線入力バー -->
+    <!-- 入力モードバー（タッチ／視線／音声） -->
     <div class="gaze-bar" id="gaze-bar">
       <div class="gaze-bar-left">
-        <button id="gaze-toggle-btn" class="gaze-toggle-btn" onclick="toggleGazeMode()">👁️ 視線入力にする</button>
+        <div class="mode-switch-group" role="group" aria-label="入力モード">
+          <button id="mode-btn-touch" class="mode-btn active" onclick="setInputMode('touch')">👆 タッチ</button>
+          <button id="mode-btn-gaze" class="mode-btn" onclick="setInputMode('gaze')">👁️ 視線</button>
+          <button id="mode-btn-voice" class="mode-btn" onclick="setInputMode('voice')">🎤 音声</button>
+        </div>
         <button id="gaze-recalib-btn" class="icon-btn" onclick="resetGazeCalibration()" style="display:none;">🎯 正面リセット</button>
         <span id="gaze-target-pill" class="gaze-target-pill" style="display:none;">対象：—</span>
       </div>
@@ -1820,6 +1974,29 @@
         </div>
         <span id="gaze-arrow-right" class="gaze-arrow">▶</span>
         <span id="gaze-status-text" class="gaze-status-text">準備中…</span>
+      </div>
+
+      <div id="voice-controls-wrap" class="voice-controls-wrap">
+        <div class="voice-meter-box">
+          <span>🎤</span>
+          <div class="voice-meter-track">
+            <div id="voice-meter-fill" class="voice-meter-fill"></div>
+            <div id="voice-meter-thresh" class="voice-meter-thresh" style="left:32%;"></div>
+          </div>
+        </div>
+        <label class="voice-ctrl-item">
+          <span>反応ライン</span>
+          <input type="range" id="voice-thresh-slider" min="8" max="85" value="32" oninput="updateVoiceThreshold(this.value)">
+          <span id="voice-thresh-val" style="min-width:24px;">32</span>
+        </label>
+        <label class="voice-ctrl-item">
+          <span>速さ</span>
+          <select id="voice-speed-select" class="voice-speed-select" onchange="updateVoiceSpeed(this.value)">
+            <option value="1000" selected>1.0秒</option>
+            <option value="1500">1.5秒</option>
+            <option value="2000">2.0秒</option>
+          </select>
+        </label>
       </div>
 
       <div class="gaze-bar-right">
@@ -2252,6 +2429,8 @@
     function goHome() {
       if (typeof updateSideButtons === 'function') updateSideButtons();
       if (typeof stopGazeMode === 'function') stopGazeMode();
+      if (typeof stopVoiceMode === 'function') stopVoiceMode();
+      if (typeof updateModeButtonsUI === 'function') { inputMode = 'touch'; updateModeButtonsUI(); }
       document.getElementById("round-badge").style.display = "none";
       document.getElementById("reset-btn").style.display = "none";
       document.getElementById("home-btn").style.display = "none";
@@ -2262,6 +2441,8 @@
     function goRoster() {
       if (typeof updateSideButtons === 'function') updateSideButtons();
       if (typeof stopGazeMode === 'function') stopGazeMode();
+      if (typeof stopVoiceMode === 'function') stopVoiceMode();
+      if (typeof updateModeButtonsUI === 'function') { inputMode = 'touch'; updateModeButtonsUI(); }
       document.getElementById("round-badge").style.display = "none";
       document.getElementById("reset-btn").style.display = "none";
       document.getElementById("home-btn").style.display = "inline-block";
@@ -2272,6 +2453,8 @@
     function goHowTo() {
       if (typeof updateSideButtons === 'function') updateSideButtons();
       if (typeof stopGazeMode === 'function') stopGazeMode();
+      if (typeof stopVoiceMode === 'function') stopVoiceMode();
+      if (typeof updateModeButtonsUI === 'function') { inputMode = 'touch'; updateModeButtonsUI(); }
       document.getElementById("round-badge").style.display = "none";
       document.getElementById("reset-btn").style.display = "none";
       document.getElementById("home-btn").style.display = "inline-block";
@@ -2282,6 +2465,8 @@
     function goSetup() {
       if (typeof updateSideButtons === 'function') updateSideButtons();
       if (typeof stopGazeMode === 'function') stopGazeMode();
+      if (typeof stopVoiceMode === 'function') stopVoiceMode();
+      if (typeof updateModeButtonsUI === 'function') { inputMode = 'touch'; updateModeButtonsUI(); }
       document.getElementById("round-badge").style.display = "none";
       document.getElementById("reset-btn").style.display = "none";
       document.getElementById("home-btn").style.display = "inline-block";
@@ -2979,13 +3164,19 @@
       renderTeams();
     }
 
-    function selectChoice(teamId, choice, fromGaze = false) {
+    function selectChoice(teamId, choice, fromAssist = false) {
       if (phase !== "choosing") return;
-      if (!fromGaze && Date.now() < gazeCooldownUntil) return;
+      if (!fromAssist && Date.now() < gazeCooldownUntil) return;
       const t = teams[teamId];
       if (!t || t.status !== "exploring") return;
       t.choice = choice;
-      playTone(choice === "go" ? 520 : 380, 0.08, "sine", 0, 0.09);
+      if (voiceEnabled && fromAssist) {
+        playTone(choice === "go" ? 660 : 494, 0.1, "triangle", 0, 0.15);
+        playTone(choice === "go" ? 880 : 659, 0.16, "sine", 0.08, 0.15);
+        triggerVoiceDecisionFlash(t, choice);
+      } else {
+        playTone(choice === "go" ? 520 : 380, 0.08, "sine", 0, 0.09);
+      }
       if (t.id === gazeTargetTeamId) {
         resetDwellState();
         pickNextGazeTargetTeam();
@@ -2995,6 +3186,9 @@
           } else {
             hideCalibOverlay();
           }
+        }
+        if (voiceEnabled) {
+          resetVoiceSweep();
         }
       }
       renderTeams();
@@ -3044,10 +3238,12 @@
           const backBtnId = isGazeTarget ? 'id="gaze-btn-back"' : '';
           const goBar = isGazeTarget ? '<div id="gaze-dwell-go" class="dwell-progress"></div>' : '';
           const backBar = isGazeTarget ? '<div id="gaze-dwell-back" class="dwell-progress"></div>' : '';
+          const ecgCanvasHtml = (voiceEnabled && isGazeTarget) ? '<canvas id="voice-ecg-canvas" class="voice-ecg-canvas"></canvas>' : '';
           actionHtml = `
             <div class="choice-buttons">
               <button ${goBtnId} class="choice-btn go ${t.choice === "go" ? "selected" : ""}" ${disabledAttr} onclick="event.stopPropagation(); selectChoice(${t.id}, 'go')"><span>おかわり！</span>${goBar}</button>
               <button ${backBtnId} class="choice-btn back ${t.choice === "back" ? "selected" : ""}" ${disabledAttr} onclick="event.stopPropagation(); selectChoice(${t.id}, 'back')"><span>ごちそうさま</span>${bonusBadge}${backBar}</button>
+              ${ecgCanvasHtml}
             </div>
           `;
         } else if (t.status === "returned") {
@@ -3263,6 +3459,10 @@
               resetGazeCalibration();
             }
           }
+          if (voiceEnabled) {
+            voiceCooldownUntil = Date.now() + 700;
+            resetVoiceSweep();
+          }
         } else {
           gazeTargetTeamId = null;
           hideCalibOverlay();
@@ -3306,7 +3506,7 @@
     const GAZE_SLIDER_FULL_SCALE = 0.30;
     const AUTO_CALIB_DURATION_MS = 1500;
     const FACE_LOST_RECALIB_MS = 800;
-    const GAZE_DURATION_MS = 2000;
+    const GAZE_DURATION_MS = 1400;
     const TOUCH_COOLDOWN_MS = 1000;
 
     let gazeEnabled = false;
@@ -3386,30 +3586,85 @@
       }
     }
 
-    async function toggleGazeMode() {
-      if (gazeEnabled) {
-        stopGazeMode();
-      } else {
-        await startGazeMode();
+    let inputMode = "touch"; // 'touch' | 'gaze' | 'voice'
+    let voiceEnabled = false;
+    let voiceStream = null;
+    let voiceAudioCtx = null;
+    let voiceAnalyser = null;
+    let voiceTimeData = null;
+    let voiceRafId = null;
+    let voiceThreshold = 32;
+    let voiceSweepDurationMs = 1000;
+    let voiceSweepStart = 0;
+    let voiceCooldownUntil = 0;
+    let ecgHistory = []; // { x: 0..1, v: 0..100 }
+    let ecgLastProgress = 0;
+    let ecgSpikeUntil = 0;
+
+    function updateModeButtonsUI() {
+      const mTouch = document.getElementById("mode-btn-touch");
+      const mGaze = document.getElementById("mode-btn-gaze");
+      const mVoice = document.getElementById("mode-btn-voice");
+      if (mTouch) mTouch.classList.toggle("active", inputMode === "touch");
+      if (mGaze) {
+        mGaze.classList.toggle("active", inputMode === "gaze");
+        mGaze.textContent = "👁️ 視線";
+        mGaze.disabled = false;
+      }
+      if (mVoice) {
+        mVoice.classList.toggle("active", inputMode === "voice");
+        mVoice.textContent = "🎤 音声";
+        mVoice.disabled = false;
+      }
+    }
+
+    async function setInputMode(mode) {
+      if (mode === inputMode) return;
+      stopGazeMode(false);
+      stopVoiceMode(false);
+
+      if (mode === "touch") {
+        inputMode = "touch";
+        updateModeButtonsUI();
+        const targetPill = document.getElementById("gaze-target-pill");
+        if (targetPill) targetPill.style.display = "none";
+        if (document.getElementById("game-screen").classList.contains("active")) {
+          renderTeams();
+        }
+      } else if (mode === "gaze") {
+        const ok = await startGazeMode();
+        if (!ok) {
+          inputMode = "touch";
+          updateModeButtonsUI();
+          if (document.getElementById("game-screen").classList.contains("active")) renderTeams();
+        }
+      } else if (mode === "voice") {
+        const ok = await startVoiceMode();
+        if (!ok) {
+          inputMode = "touch";
+          updateModeButtonsUI();
+          if (document.getElementById("game-screen").classList.contains("active")) renderTeams();
+        }
       }
     }
 
     async function startGazeMode() {
       if (!window.isSecureContext) {
         showToast("カメラはHTTPS（GitHub Pagesなど）で開くと使えます");
-        return;
+        return false;
       }
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         showToast("このブラウザではカメラ（視線入力）を使えません");
-        return;
+        return false;
       }
 
-      const btn = document.getElementById("gaze-toggle-btn");
+      const btn = document.getElementById("mode-btn-gaze");
       const video = document.getElementById("gaze-video");
-      btn.textContent = "カメラ起動中…";
-      btn.disabled = true;
+      if (btn) {
+        btn.textContent = "カメラ起動中…";
+        btn.disabled = true;
+      }
 
-      // 1) カメラ取得（ユーザー操作の直後に実行）
       try {
         gazeStream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: "user", width: { ideal: 320 }, height: { ideal: 240 } },
@@ -3427,20 +3682,19 @@
         } else {
           showToast("カメラを起動できませんでした");
         }
-        stopGazeMode();
-        return;
+        stopGazeMode(false);
+        return false;
       }
 
-      // 2) MediaPipeモデル読込
-      btn.textContent = "視線モデル読込中…";
+      if (btn) btn.textContent = "読込中…";
       document.getElementById("gaze-slider-wrap").classList.add("visible");
       const model = await loadFaceLandmarkerIfNeeded();
       if (!model) {
-        stopGazeMode();
-        return;
+        stopGazeMode(false);
+        return false;
       }
 
-      // 3) 視線モードを有効化
+      inputMode = "gaze";
       gazeEnabled = true;
       lastVideoTime = -1;
       gazeCooldownUntil = Date.now() + 400;
@@ -3450,9 +3704,7 @@
         gazeTargetTeamId = null;
       }
 
-      btn.textContent = "👆 タッチに戻す";
-      btn.classList.add("active");
-      btn.disabled = false;
+      updateModeButtonsUI();
       document.getElementById("gaze-recalib-btn").style.display = "inline-block";
       document.getElementById("gaze-gauge-label").style.display = "inline-flex";
       document.getElementById("gaze-pointer-label").style.display = "inline-flex";
@@ -3464,13 +3716,13 @@
       showToast("👁️ 視線入力ON！画面中央を1.5秒見て正面を合わせてね");
 
       if (!gazeRafId) gazeRafId = requestAnimationFrame(gazeLoop);
+      return true;
     }
 
-    function stopGazeMode() {
+    function stopGazeMode(rerender = true) {
       gazeEnabled = false;
       autoCalibState = "idle";
       smoothedGazeScore = 0;
-      gazeTargetTeamId = null;
       resetDwellState();
       resetSeesawStyles();
 
@@ -3488,12 +3740,6 @@
         video.classList.remove("visible");
       }
 
-      const btn = document.getElementById("gaze-toggle-btn");
-      if (btn) {
-        btn.textContent = "👁️ 視線入力にする";
-        btn.classList.remove("active");
-        btn.disabled = false;
-      }
       const recalibBtn = document.getElementById("gaze-recalib-btn");
       if (recalibBtn) recalibBtn.style.display = "none";
       const sliderWrap = document.getElementById("gaze-slider-wrap");
@@ -3503,12 +3749,250 @@
       const ptrLbl = document.getElementById("gaze-pointer-label");
       if (ptrLbl) ptrLbl.style.display = "none";
       hideGazePointer();
-      const targetPill = document.getElementById("gaze-target-pill");
-      if (targetPill) targetPill.style.display = "none";
       hideCalibOverlay();
-      if (document.getElementById("game-screen").classList.contains("active")) {
+      if (rerender && document.getElementById("game-screen").classList.contains("active")) {
         renderTeams();
       }
+    }
+
+    // === 音声入力システム（心電図ポインタ＋音量スパイク判定・v2.13） ===
+    function updateVoiceThreshold(val) {
+      voiceThreshold = Number(val) || 32;
+      const lbl = document.getElementById("voice-thresh-val");
+      if (lbl) lbl.textContent = String(voiceThreshold);
+      const marker = document.getElementById("voice-meter-thresh");
+      if (marker) marker.style.left = `${clampVal(5, 95, voiceThreshold)}%`;
+    }
+
+    function updateVoiceSpeed(val) {
+      voiceSweepDurationMs = Number(val) || 1000;
+      resetVoiceSweep();
+    }
+
+    function resetVoiceSweep() {
+      voiceSweepStart = performance.now();
+      ecgHistory = [];
+      ecgLastProgress = 0;
+    }
+
+    async function startVoiceMode() {
+      if (!window.isSecureContext) {
+        showToast("マイクはHTTPS（GitHub Pagesなど）で開くと使えます");
+        return false;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast("このブラウザではマイク（音声入力）を使えません");
+        return false;
+      }
+
+      const btn = document.getElementById("mode-btn-voice");
+      if (btn) {
+        btn.textContent = "マイク起動中…";
+        btn.disabled = true;
+      }
+
+      try {
+        voiceStream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+          video: false
+        });
+        voiceAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (voiceAudioCtx.state === "suspended") await voiceAudioCtx.resume();
+        const src = voiceAudioCtx.createMediaStreamSource(voiceStream);
+        voiceAnalyser = voiceAudioCtx.createAnalyser();
+        voiceAnalyser.fftSize = 512;
+        voiceAnalyser.smoothingTimeConstant = 0.2;
+        src.connect(voiceAnalyser);
+        voiceTimeData = new Uint8Array(voiceAnalyser.fftSize);
+      } catch (err) {
+        console.warn("Voice mic error:", err);
+        if (err && (err.name === "NotAllowedError" || err.name === "PermissionDeniedError")) {
+          showToast("マイクの使用が許可されていません。ブラウザの設定で許可してください");
+        } else {
+          showToast("マイクを起動できませんでした");
+        }
+        stopVoiceMode(false);
+        return false;
+      }
+
+      inputMode = "voice";
+      voiceEnabled = true;
+      voiceCooldownUntil = Date.now() + 600;
+      voiceFlashState = null;
+      clearTimeout(voiceFlashTimer);
+
+      if (phase === "choosing") {
+        ensureValidGazeTargetTeam();
+      } else {
+        gazeTargetTeamId = null;
+      }
+
+      updateModeButtonsUI();
+      document.getElementById("voice-controls-wrap").classList.add("visible");
+      document.getElementById("gaze-target-pill").style.display = "inline-block";
+      updateVoiceThreshold(document.getElementById("voice-thresh-slider")?.value || 32);
+
+      resetVoiceSweep();
+      renderTeams();
+      updateGazeTargetLabel();
+      showToast("🎤 音声入力ON！ポインタが選びたいボタンの上にあるときに声を出してね");
+
+      if (!voiceRafId) voiceRafId = requestAnimationFrame(voiceLoop);
+      return true;
+    }
+
+    function stopVoiceMode(rerender = true) {
+      voiceEnabled = false;
+      voiceFlashState = null;
+      clearTimeout(voiceFlashTimer);
+
+      if (voiceRafId) {
+        cancelAnimationFrame(voiceRafId);
+        voiceRafId = null;
+      }
+      if (voiceStream) {
+        voiceStream.getTracks().forEach(t => t.stop());
+        voiceStream = null;
+      }
+      if (voiceAudioCtx) {
+        voiceAudioCtx.close().catch(() => {});
+        voiceAudioCtx = null;
+      }
+      voiceAnalyser = null;
+      voiceTimeData = null;
+      ecgHistory = [];
+
+      const wrap = document.getElementById("voice-controls-wrap");
+      if (wrap) wrap.classList.remove("visible");
+      const meter = document.getElementById("voice-meter-fill");
+      if (meter) meter.style.width = "0%";
+
+      if (rerender && document.getElementById("game-screen").classList.contains("active")) {
+        renderTeams();
+      }
+    }
+
+    function readVoiceVolume() {
+      if (!voiceAnalyser || !voiceTimeData) return 0;
+      voiceAnalyser.getByteTimeDomainData(voiceTimeData);
+      let sumSq = 0;
+      for (let i = 0; i < voiceTimeData.length; i++) {
+        const norm = (voiceTimeData[i] - 128) / 128;
+        sumSq += norm * norm;
+      }
+      const rms = Math.sqrt(sumSq / voiceTimeData.length);
+      return clampVal(0, 100, rms * 320);
+    }
+
+    function drawVoiceEcg(progress, vol, isSpike) {
+      const canvas = document.getElementById("voice-ecg-canvas");
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cw = Math.round(rect.width * dpr);
+      const ch = Math.round(rect.height * dpr);
+      if (canvas.width !== cw || canvas.height !== ch) {
+        canvas.width = cw;
+        canvas.height = ch;
+      }
+
+      const ctx = canvas.getContext("2d");
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      const w = rect.width;
+      const h = rect.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const baseY = h * 0.74;
+      const maxJump = h * 0.62;
+
+      // 薄いガイドライン（心電図の基線）
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(0, baseY);
+      ctx.lineTo(w, baseY);
+      ctx.stroke();
+
+      // 軌跡ライン描画
+      if (ecgHistory.length >= 2) {
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.lineWidth = 3.5;
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = isSpike ? "#ffe066" : (progress < 0.5 ? "#74c0fc" : "#ff8787");
+        ctx.strokeStyle = isSpike ? "#ffe066" : (progress < 0.5 ? "#e7f5ff" : "#fff0f6");
+
+        ctx.beginPath();
+        for (let i = 0; i < ecgHistory.length; i++) {
+          const p = ecgHistory[i];
+          const px = p.x * w;
+          const py = baseY - (p.v / 100) * maxJump;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      }
+
+      // 先端ポインタ
+      const curX = progress * w;
+      const effectiveVol = isSpike ? Math.max(vol, 95) : vol;
+      const curY = baseY - (effectiveVol / 100) * maxJump;
+
+      ctx.shadowBlur = 14;
+      ctx.shadowColor = isSpike ? "#ffd166" : "#ffffff";
+      ctx.fillStyle = isSpike ? "#ffd166" : "#ffffff";
+      ctx.beginPath();
+      ctx.arc(curX, curY, isSpike ? 9 : 6.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = progress < 0.5 ? "#2176ff" : "#e63946";
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function voiceLoop() {
+      if (!voiceEnabled) return;
+      const now = performance.now();
+      const vol = readVoiceVolume();
+
+      const meter = document.getElementById("voice-meter-fill");
+      if (meter) meter.style.width = `${vol.toFixed(0)}%`;
+
+      const canSelectChoice = phase === "choosing" && gazeTargetTeamId !== null;
+      if (canSelectChoice) {
+        if (!voiceSweepStart) voiceSweepStart = now;
+        const progress = ((now - voiceSweepStart) % voiceSweepDurationMs) / voiceSweepDurationMs;
+
+        // 1周したら軌跡をクリア
+        if (progress < ecgLastProgress) {
+          ecgHistory = [];
+        }
+        ecgLastProgress = progress;
+
+        const isTriggerable = Date.now() >= voiceCooldownUntil;
+        const triggered = isTriggerable && vol >= voiceThreshold;
+        const displayVol = triggered ? Math.max(vol, 95) : vol;
+        ecgHistory.push({ x: progress, v: displayVol });
+        if (ecgHistory.length > 90) ecgHistory.shift();
+
+        const isSpike = triggered || now < ecgSpikeUntil;
+        drawVoiceEcg(progress, displayVol, isSpike);
+
+        if (triggered) {
+          ecgSpikeUntil = now + 260;
+          const chosen = progress < 0.5 ? "go" : "back";
+          const tid = gazeTargetTeamId;
+          voiceCooldownUntil = Date.now() + 1000;
+          selectChoice(tid, chosen, true);
+        }
+      }
+
+      voiceRafId = requestAnimationFrame(voiceLoop);
     }
 
     function resetGazeCalibration() {
@@ -3549,7 +4033,25 @@
       if (overlay) overlay.classList.remove("open");
     }
 
+    let voiceFlashTimer = null;
+    let voiceFlashState = null; // { choice: 'go'|'back', label: string }
+
+    function triggerVoiceDecisionFlash(teamObj, choice) {
+      const repName = (teamObj.members && teamObj.members.length > 0)
+        ? teamObj.members[teamObj.repIdx % teamObj.members.length].name
+        : "";
+      const who = repName ? `${teamObj.name}・${repName}` : teamObj.name;
+      voiceFlashState = { choice, label: `${who} 決定！` };
+      clearTimeout(voiceFlashTimer);
+      updateSideButtons();
+      voiceFlashTimer = setTimeout(() => {
+        voiceFlashState = null;
+        updateSideButtons();
+      }, 900);
+    }
+
     function handleSideChoice(choice) {
+      if (voiceEnabled) return; // 音声入力時は表示専用（押せない）
       if (phase !== "choosing") return;
       ensureValidGazeTargetTeam();
       if (gazeTargetTeamId === null) return;
@@ -3562,6 +4064,29 @@
       if (!goBtn || !backBtn) return;
 
       const gameActive = document.getElementById("game-screen").classList.contains("active");
+      const showForFlash = gameActive && voiceEnabled && voiceFlashState !== null;
+
+      goBtn.classList.toggle("voice-display-only", voiceEnabled);
+      backBtn.classList.toggle("voice-display-only", voiceEnabled);
+      goBtn.classList.remove("voice-chosen-flash", "voice-other-dim");
+      backBtn.classList.remove("voice-chosen-flash", "voice-other-dim");
+
+      if (showForFlash) {
+        document.getElementById("side-go-sub").textContent = voiceFlashState.choice === "go" ? voiceFlashState.label : "—";
+        document.getElementById("side-back-sub").textContent = voiceFlashState.choice === "back" ? voiceFlashState.label : "—";
+        document.getElementById("side-back-bonus").style.display = "none";
+        if (voiceFlashState.choice === "go") {
+          goBtn.classList.add("voice-chosen-flash");
+          backBtn.classList.add("voice-other-dim");
+        } else {
+          backBtn.classList.add("voice-chosen-flash");
+          goBtn.classList.add("voice-other-dim");
+        }
+        goBtn.classList.add("visible");
+        backBtn.classList.add("visible");
+        return;
+      }
+
       if (!gameActive || phase !== "choosing") {
         goBtn.classList.remove("visible");
         backBtn.classList.remove("visible");
@@ -3615,7 +4140,11 @@
       const t = teams.find(x => x.id === teamId && x.status === "exploring");
       if (!t || phase !== "choosing") return;
       gazeTargetTeamId = teamId;
-      resetGazeCalibration();
+      if (gazeEnabled) resetGazeCalibration();
+      if (voiceEnabled) {
+        voiceCooldownUntil = Date.now() + 500;
+        resetVoiceSweep();
+      }
       renderTeams();
       updateGazeTargetLabel();
     }
