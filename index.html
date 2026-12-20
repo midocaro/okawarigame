@@ -6,7 +6,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>おかわり争奪ゲーム！！ v2.17</title>
+  <title>おかわり争奪ゲーム！！ v2.18</title>
   <style>
     :root {
       --bg: #241911;
@@ -2131,12 +2131,171 @@
     .ctrl-decision-banner.show {
       display: block;
     }
+
+    /* === コントローラー完結用：メニューめくり＆進行オーバーレイ (v2.18) === */
+    .ctrl-action-overlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      z-index: 35;
+      background: rgba(24, 16, 11, 0.84);
+      backdrop-filter: blur(5px);
+      border-radius: 22px;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .ctrl-action-overlay.open {
+      display: flex;
+    }
+
+    .ctrl-action-card {
+      position: relative;
+      width: min(260px, 78vw);
+      min-height: 170px;
+      background: var(--card-bg);
+      color: var(--text-dark);
+      border-radius: 20px;
+      border: 6px solid var(--gold);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 16px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
+    }
+
+    .ctrl-action-card.treasure {
+      border-color: #2a9d8f;
+      background: linear-gradient(160deg, #fffdf5, #d8f3dc);
+    }
+
+    .ctrl-action-card.treasure-big {
+      border-color: #e09f2d;
+      background: linear-gradient(160deg, #fff9d6, #ffe08a);
+    }
+
+    .ctrl-action-card.trap-warn {
+      border-color: var(--warn-color);
+      background: linear-gradient(160deg, #fff3bf, #ffe066);
+    }
+
+    .ctrl-action-card.trap-burst {
+      border-color: #d90429;
+      background: linear-gradient(160deg, #ffccd5, #ff4d6d);
+      color: #fff;
+      animation: burstShake 0.45s ease-in-out 2;
+    }
+
+    .ctrl-action-card.suspense {
+      animation: wobble 0.22s infinite alternate;
+      background: repeating-linear-gradient(45deg, #543723, #543723 12px, #3d2819 12px, #3d2819 24px);
+      color: var(--gold);
+      border-color: var(--gold);
+    }
+
+    .ctrl-action-deck-tag {
+      position: absolute;
+      top: -14px;
+      right: -12px;
+      background: #1f1914;
+      border: 2px solid var(--gold);
+      color: var(--gold);
+      font-size: 0.8rem;
+      font-weight: bold;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .ctrl-action-msg {
+      max-width: 620px;
+      width: 100%;
+      background: rgba(0, 0, 0, 0.45);
+      border-left: 5px solid var(--gold);
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: clamp(1rem, 2.2vw, 1.25rem);
+      font-weight: 900;
+      color: #fff8eb;
+      line-height: 1.4;
+    }
+
+    .ctrl-main-action-btn {
+      width: min(460px, 92%);
+      padding: 18px 22px;
+      font-size: clamp(1.2rem, 2.8vw, 1.65rem);
+      font-weight: 900;
+      border: none;
+      border-radius: 16px;
+      cursor: pointer;
+      color: var(--text-dark);
+      background: linear-gradient(180deg, #ffe066, #f5b942);
+      box-shadow: 0 7px 0 #a36b11;
+    }
+
+    .ctrl-main-action-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 4px 0 #a36b11;
+    }
+
+    .ctrl-main-action-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .ctrl-main-action-btn.next-round {
+      background: linear-gradient(180deg, #74c69d, #2a9d8f);
+      color: #fff;
+      box-shadow: 0 7px 0 #1b6b61;
+    }
+
+    .ctrl-card-summary-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1.5px solid rgba(255, 209, 102, 0.65);
+      color: #ffd166;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .ctrl-team-chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 2px solid transparent;
+      font-size: 0.8rem;
+      font-weight: 900;
+      color: #fff;
+      cursor: pointer;
+      opacity: 0.85;
+      white-space: nowrap;
+    }
+
+    .ctrl-team-chip.current {
+      opacity: 1;
+      border-color: #fff;
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.7);
+    }
+
+    .ctrl-team-chip.done {
+      opacity: 0.55;
+    }
   </style>
 </head>
 <body>
   <div id="turn-color-overlay" class="turn-color-overlay"></div>
   <header>
-    <h1>おかわり争奪ゲーム！！ v2.17</h1>
+    <h1>おかわり争奪ゲーム！！ v2.18</h1>
     <div class="header-controls">
       <span id="round-badge" class="badge" style="display:none;">第 1 / 3 ラウンド</span>
       <button id="sound-btn" class="icon-btn" onclick="toggleSound()">🔊 音: ON</button>
@@ -2366,8 +2525,9 @@
       </p>
       <div id="order-teams-grid" class="order-teams-grid"></div>
       <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
-        <button class="secondary-btn" style="max-width:240px;" onclick="goSetup()">← 設定にもどる</button>
-        <button class="start-btn" style="max-width:300px;" onclick="startGame()">いただきます！（開始）</button>
+        <button class="secondary-btn" style="max-width:200px;" onclick="goSetup()">← 設定にもどる</button>
+        <button class="start-btn" style="max-width:280px;" onclick="startGame(false)">いただきます！（全体画面）</button>
+        <button class="secondary-btn" style="max-width:280px; border-color:#74c69d; color:#b7e4c7;" onclick="startGame(true)">🎮 コントローラー画面で開始</button>
       </div>
     </div>
   </section>
@@ -2443,6 +2603,20 @@
 
       <canvas id="ctrl-voice-ecg-canvas" class="ctrl-ecg-canvas"></canvas>
       <div id="ctrl-decision-banner" class="ctrl-decision-banner"></div>
+
+      <!-- コントローラー完結用：メニューめくり＆次ラウンドパネル -->
+      <div id="ctrl-action-overlay" class="ctrl-action-overlay">
+        <div id="ctrl-action-card" class="ctrl-action-card">
+          <span id="ctrl-action-deck-tag" class="ctrl-action-deck-tag">🍛 15 / ⚠ 15（計30枚）</span>
+          <div id="ctrl-action-card-icon" class="card-icon">🍽️</div>
+          <div id="ctrl-action-card-val" class="card-value"></div>
+          <div id="ctrl-action-card-lbl" class="card-label">カードをめくって<br>いただきます！</div>
+        </div>
+        <div id="ctrl-action-msg" class="ctrl-action-msg">「最初のメニューをめくる」を押してね！</div>
+        <button id="ctrl-main-action-btn" class="ctrl-main-action-btn" onclick="handleMainAction()">
+          最初のメニューをめくる！
+        </button>
+      </div>
     </div>
   </section>
 
@@ -3435,7 +3609,10 @@
       return shuffleArray(cards);
     }
 
-    function startGame() {
+    let lastCardView = { style: "default", icon: "🍽️", value: "", label: "カードをめくって\nいただきます！" };
+    let lastMessageText = "「最初のメニューをめくる」を押してね！";
+
+    function startGame(startInController = false) {
       getAudioCtx();
       pickActiveTrapsForGame();
       teams = [];
@@ -3462,7 +3639,12 @@
       document.getElementById("round-badge").style.display = "inline-block";
       document.getElementById("reset-btn").style.display = "inline-block";
       document.getElementById("home-btn").style.display = "inline-block";
-      showScreen("game-screen");
+      if (startInController) {
+        controllerContext = "game";
+        showScreen("controller-screen");
+      } else {
+        showScreen("game-screen");
+      }
       initRound();
     }
 
@@ -3498,6 +3680,7 @@
     }
 
     function setCardDisplay(style, icon, value, label = "", animateFlip = false) {
+      lastCardView = { style, icon, value, label };
       const el = document.getElementById("card-display");
       el.className = "card-display" + (style !== "default" ? " " + style : "");
       if (animateFlip) {
@@ -3512,6 +3695,7 @@
     }
 
     function setMessage(text) {
+      lastMessageText = text;
       document.getElementById("message-box").textContent = text;
     }
 
@@ -3734,6 +3918,9 @@
       } else if (phase === "roundEnd") {
         btn.classList.add("next-round");
         btn.textContent = currentRound < totalRounds ? `第 ${currentRound + 1} ラウンドへ進む！` : "🏆 結果発表へ！";
+      }
+      if (typeof renderControllerUI === "function" && controllerMode) {
+        renderControllerUI();
       }
     }
 
@@ -4990,6 +5177,22 @@
       }
     }
 
+    function selectControllerTeam(teamId) {
+      if (phase !== "choosing") return;
+      const t = teams.find(x => x.id === teamId && x.status === "exploring");
+      if (!t) return;
+      t.choice = null;
+      gazeTargetTeamId = teamId;
+      clearChoiceLock();
+      resetDwellState();
+      if (gazeEnabled) resetGazeCalibration();
+      if (voiceEnabled) resetVoiceSweep();
+      renderTeams();
+      updateMainButton();
+      updateGazeTargetLabel();
+      renderControllerUI();
+    }
+
     function setStandaloneTeamColor(idx) {
       controllerTeamColorIdx = idx;
       renderControllerUI();
@@ -5028,8 +5231,72 @@
         goBtn.classList.add("ctrl-other-dim");
       }
 
+      const actionOverlay = document.getElementById("ctrl-action-overlay");
+      const actionCard = document.getElementById("ctrl-action-card");
+      const actionDeckTag = document.getElementById("ctrl-action-deck-tag");
+      const actionIcon = document.getElementById("ctrl-action-card-icon");
+      const actionVal = document.getElementById("ctrl-action-card-val");
+      const actionLbl = document.getElementById("ctrl-action-card-lbl");
+      const actionMsg = document.getElementById("ctrl-action-msg");
+      const actionBtn = document.getElementById("ctrl-main-action-btn");
+
       if (controllerContext === "game" && teams.length > 0) {
-        picksEl.innerHTML = "";
+        // チーム状況チップ（タップで対象チームを切り替え・選び直し可能）
+        picksEl.innerHTML = teams.map(t => {
+          const isCur = phase === "choosing" && t.status === "exploring" && t.id === gazeTargetTeamId;
+          let tag = "";
+          if (t.status === "returned") tag = "済";
+          else if (t.status === "busted") tag = "💥";
+          else if (t.choice === "go") tag = "🍚";
+          else if (t.choice === "back") tag = "🙏";
+          else tag = "…";
+          const doneCls = (t.status !== "exploring" || t.choice !== null) ? "done" : "";
+          const clickAttr = (phase === "choosing" && t.status === "exploring") ? `onclick="selectControllerTeam(${t.id})"` : "";
+          return `<button type="button" class="ctrl-team-chip ${isCur ? "current" : ""} ${doneCls}" style="background:${t.color};" ${clickAttr}>${escapeHtml(t.name.replace("チーム", ""))} ${tag} (${t.safe}P)</button>`;
+        }).join("");
+
+        const undecidedCount = teams.filter(t => t.status === "exploring" && t.choice === null).length;
+        const showOverlay =
+          phase === "firstDraw" ||
+          phase === "suspense" ||
+          phase === "roundEnd" ||
+          (phase === "choosing" && undecidedCount === 0 && !ctrlFlashChoice);
+
+        if (actionOverlay) {
+          actionOverlay.classList.toggle("open", showOverlay);
+        }
+
+        if (showOverlay && actionCard && actionBtn) {
+          const foodRemain = deck.filter(c => c.type === "treasure").length;
+          const trapRemain = deck.filter(c => c.type === "trap").length;
+          if (actionDeckTag) actionDeckTag.textContent = `🍛 ${foodRemain} / ⚠ ${trapRemain}（計${deck.length}枚）`;
+
+          actionCard.className = "ctrl-action-card" + (lastCardView.style !== "default" ? " " + lastCardView.style : "");
+          if (actionIcon) actionIcon.textContent = lastCardView.icon;
+          if (actionVal) actionVal.textContent = lastCardView.value;
+          if (actionLbl) actionLbl.innerHTML = escapeHtml(lastCardView.label).replace(/
+/g, "<br>");
+          if (actionMsg) actionMsg.textContent = lastMessageText;
+
+          actionBtn.classList.remove("next-round");
+          actionBtn.disabled = false;
+          if (phase === "firstDraw") {
+            actionBtn.textContent = "最初のメニューをめくる！";
+          } else if (phase === "suspense") {
+            actionBtn.textContent = "めくり中…";
+            actionBtn.disabled = true;
+          } else if (phase === "choosing" && undecidedCount === 0) {
+            actionBtn.textContent = "結果オープン ＆ 次のメニュー！";
+          } else if (phase === "roundEnd") {
+            actionBtn.classList.add("next-round");
+            actionBtn.textContent = currentRound < totalRounds ? `第 ${currentRound + 1} ラウンドへ進む！` : "🏆 結果発表へ！";
+          }
+        }
+
+        const cardSummaryHtml = (lastCardView && lastCardView.value)
+          ? `<span class="ctrl-card-summary-pill">${lastCardView.icon} ${escapeHtml(lastCardView.label)} ${escapeHtml(lastCardView.value)}</span>`
+          : "";
+
         if (phase === "choosing") {
           ensureValidGazeTargetTeam();
           const target = teams.find(t => t.id === gazeTargetTeamId && t.status === "exploring");
@@ -5038,7 +5305,7 @@
               ? target.members[target.repIdx % target.members.length].name
               : "";
             const label = repName ? `${target.name}（${repName}）のばん` : `${target.name}のばん`;
-            statusEl.innerHTML = `<span class="color-dot" style="background:${target.color};"></span>${escapeHtml(label)}`;
+            statusEl.innerHTML = `<span class="color-dot" style="background:${target.color};"></span>${escapeHtml(label)} ${cardSummaryHtml}`;
             updateTurnColorOverlay(target);
 
             const backCount = teams.filter(x => x.status === "exploring" && x.choice === "back").length;
@@ -5053,20 +5320,21 @@
             goBtn.disabled = false;
             backBtn.disabled = false;
           } else {
-            statusEl.textContent = "全員決定しました！「📺 全体画面へ戻す」で次のメニューへ";
+            statusEl.innerHTML = `全員決定！下のボタンで次のメニューへ ${cardSummaryHtml}`;
             bonusEl.style.display = "none";
             goBtn.disabled = true;
             backBtn.disabled = true;
             updateTurnColorOverlay(null);
           }
         } else {
-          statusEl.textContent = "待機中（全体画面でメニューをめくってください）";
+          statusEl.innerHTML = `第 ${currentRound} / ${totalRounds} ラウンド ${cardSummaryHtml}`;
           bonusEl.style.display = "none";
           goBtn.disabled = true;
           backBtn.disabled = true;
           updateTurnColorOverlay(null);
         }
       } else {
+        if (actionOverlay) actionOverlay.classList.remove("open");
         // スタンドアロン（単体コントローラー）モード
         const activeTeamColor = controllerTeamColorIdx >= 0 ? DEFAULT_TEAMS[controllerTeamColorIdx] : null;
         if (activeTeamColor) {
