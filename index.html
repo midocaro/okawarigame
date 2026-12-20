@@ -6,7 +6,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>給食おかわり！チキンレース v2.0</title>
+  <title>おかわり争奪ゲーム！！ v2.1</title>
   <style>
     :root {
       --bg: #241911;
@@ -396,7 +396,7 @@
 
     .roster-list {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
       gap: 10px;
       margin-bottom: 16px;
     }
@@ -429,7 +429,7 @@
       font-size: 1rem;
     }
 
-    .roster-card-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .roster-card-actions { display: flex; gap: 5px; flex-wrap: wrap; }
 
     .mini-btn {
       font-size: 0.78rem;
@@ -624,16 +624,61 @@
     }
 
     .pool-info {
-      font-size: 1.02rem;
+      font-size: 1rem;
       font-weight: bold;
       color: #8ce99a;
       background: rgba(42, 157, 143, 0.16);
-      border: 1px solid rgba(140, 233, 154, 0.45);
+      border: 1.5px solid rgba(140, 233, 154, 0.45);
       padding: 6px 12px;
       border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      max-width: 100%;
     }
 
-    .pool-info .pool-num { font-size: 1.3rem; color: #fff; margin-left: 4px; }
+    .pool-info-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pool-info .pool-num { font-size: 1.35rem; color: #fff; }
+
+    /* ミニカード履歴バッジ */
+    .mini-chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .mini-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 34px;
+      padding: 2px 7px;
+      border-radius: 7px;
+      font-size: 0.84rem;
+      font-weight: 900;
+      line-height: 1.2;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+    }
+
+    .mini-chip.plate {
+      background: linear-gradient(180deg, #e8fffb, #c7f0dc);
+      color: #164e44;
+      border: 1.5px solid #2a9d8f;
+    }
+
+    .mini-chip.pool {
+      background: linear-gradient(180deg, #fff6d1, #ffd66b);
+      color: #4f2f00;
+      border: 1.5px solid #e09f2d;
+    }
 
     .stage-area {
       display: flex;
@@ -871,14 +916,33 @@
     .team-scores {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 6px;
       background: rgba(0, 0, 0, 0.28);
       padding: 8px 10px;
       border-radius: 10px;
       font-size: 0.95rem;
     }
 
-    .team-score-row { display: flex; justify-content: space-between; align-items: baseline; }
+    .team-score-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .plate-cards-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      min-height: 24px;
+    }
+
+    .plate-cards-label {
+      font-size: 0.78rem;
+      color: rgba(255, 248, 235, 0.78);
+      font-weight: bold;
+      flex-shrink: 0;
+    }
 
     .return-preview {
       text-align: center;
@@ -1036,7 +1100,7 @@
 </head>
 <body>
   <header>
-    <h1>給食おかわり！チキンレース v2.0</h1>
+    <h1>おかわり争奪ゲーム！！ v2.1</h1>
     <div class="header-controls">
       <span id="round-badge" class="badge" style="display:none;">第 1 / 3 ラウンド</span>
       <button id="sound-btn" class="icon-btn" onclick="toggleSound()">🔊 音: ON</button>
@@ -1049,7 +1113,7 @@
   <section id="home-screen" class="screen active">
     <div class="home-box">
       <div class="home-icon">🍛🍗🍰</div>
-      <h2 class="home-title">給食おかわり！<br>チキンレース</h2>
+      <h2 class="home-title">おかわり争奪ゲーム！！</h2>
       <p class="home-sub" id="home-sub">おかわりするか、ごちそうさまか。ごちそうをねらえ！（全30枚）</p>
       <div class="home-buttons">
         <button class="start-btn" onclick="goSetup()">▶ スタート</button>
@@ -1081,7 +1145,8 @@
       </div>
 
       <input type="file" id="bulk-photo-input" accept="image/*" multiple style="display:none;" onchange="handleBulkPhotos(event)">
-      <input type="file" id="single-photo-input" accept="image/*" style="display:none;" onchange="handleSinglePhoto(event)">
+      <input type="file" id="single-photo-file-input" accept="image/*" style="display:none;" onchange="handleSinglePhoto(event)">
+      <input type="file" id="single-photo-camera-input" accept="image/*" capture="user" style="display:none;" onchange="handleSinglePhoto(event)">
       <input type="file" id="import-json-input" accept=".json,application/json" style="display:none;" onchange="handleImportJSON(event)">
 
       <div id="paste-drawer" class="paste-drawer">
@@ -1179,7 +1244,7 @@
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
           <label style="margin:0;">今日参加する人 ＆ チーム割り当て</label>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button class="tool-btn safe" onclick="autoDistributeTeams()">🔀 均等に自動振り分け</button>
+            <button class="tool-btn safe" onclick="autoDistributeTeams()">🔀 均等に自動振り分け（シャッフル）</button>
             <button class="tool-btn" onclick="setAllAbsent()">全員お休み</button>
             <button class="tool-btn" onclick="goRoster()">👥 名簿を編集</button>
           </div>
@@ -1219,7 +1284,12 @@
           <span>出ているハプニング：なし</span>
         </div>
       </div>
-      <div class="pool-info" id="pool-info">🍽 おかわり待ち（単独でごちそうさまなら総取り！）: <span class="pool-num">0</span></div>
+      <div class="pool-info" id="pool-info">
+        <div class="pool-info-top">
+          <span>🍽 おかわりの残り</span>
+          <span class="pool-num">0</span>
+        </div>
+      </div>
     </div>
 
     <div class="stage-area">
@@ -1282,9 +1352,8 @@
       { id: "overeat", icon: "😫", label: "食べ過ぎ" }
     ];
 
-    // 給食メニュー（15枠：スプレッドシートの通り、各枠の複数候補からランダムに1つが出る）
+    // 給食メニュー（15枠：各枠の複数候補からランダムに1つが出る）
     const FOOD_SLOTS = [
-      // 少なめ（1〜4）
       {
         value: 1, tier: "small",
         choices: [
@@ -1314,7 +1383,6 @@
           { label: "春雨スープ", icon: "🥣" }
         ]
       },
-      // ちょうどいい（5〜9）
       {
         value: 5, tier: "mid",
         choices: [
@@ -1351,7 +1419,6 @@
           { label: "油淋鶏", icon: "🍗" }
         ]
       },
-      // ごちそう！（11〜17）
       {
         value: 11, tier: "big",
         choices: [
@@ -1378,7 +1445,7 @@
         value: 14, tier: "big",
         choices: [
           { label: "キノコピラフホワイトソースかけ", icon: "🍚" },
-          { label: "親子丼", icon: "丼".length ? "🍚" : "🍱" }
+          { label: "親子丼", icon: "🍚" }
         ]
       },
       {
@@ -1407,13 +1474,14 @@
     let teamCount = 3;
     let totalRounds = 3;
     let trapsPerType = 3;
-    let activeTraps = []; // そのゲームで選ばれた5種類のハプニング
+    let activeTraps = [];
     let currentRound = 1;
     let teams = [];
     let deck = [];
     let drawnTraps = {};
     let history = [];
     let leftoverGems = 0;
+    let leftoverHistory = [];
     let phase = "firstDraw";
     let soundOn = true;
 
@@ -1637,7 +1705,8 @@
             <input type="text" value="${escapeHtml(m.name)}" placeholder="P${idx + 1}（未入力OK）" maxlength="16"
               onchange="updateMemberName('${m.id}', this.value)">
             <div class="roster-card-actions">
-              <button class="mini-btn" onclick="triggerSinglePhoto('${m.id}')">📷 写真</button>
+              <button class="mini-btn" onclick="triggerSinglePhotoFile('${m.id}')">📁 ファイル</button>
+              <button class="mini-btn" onclick="triggerSinglePhotoCamera('${m.id}')">📷 カメラ</button>
               ${m.photo ? `<button class="mini-btn" onclick="clearMemberPhoto('${m.id}')">写真解除</button>` : ""}
               <button class="mini-btn del" onclick="deleteRosterMember('${m.id}')">削除</button>
             </div>
@@ -1660,9 +1729,16 @@
       renderRosterList();
     }
 
-    function triggerSinglePhoto(id) {
+    function triggerSinglePhotoFile(id) {
       photoTargetId = id;
-      const inp = document.getElementById("single-photo-input");
+      const inp = document.getElementById("single-photo-file-input");
+      inp.value = "";
+      inp.click();
+    }
+
+    function triggerSinglePhotoCamera(id) {
+      photoTargetId = id;
+      const inp = document.getElementById("single-photo-camera-input");
       inp.value = "";
       inp.click();
     }
@@ -1759,7 +1835,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "kyushoku_members.json";
+      a.download = "okawari_members.json";
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -1875,11 +1951,24 @@
       renderAssignArea();
     }
 
+    function shuffleArray(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
     function autoDistributeTeams() {
       if (roster.length === 0) return;
-      roster.forEach((m, i) => { assignments[m.id] = i % teamCount; });
+      const shuffled = shuffleArray(roster);
+      shuffled.forEach((m, i) => {
+        assignments[m.id] = i % teamCount;
+      });
       renderAssignArea();
-      showToast("全員を均等に振り分けました");
+      playTone(620, 0.08, "sine", 0, 0.08);
+      showToast("シャッフルして均等に振り分けました！");
     }
 
     function setAllAbsent() {
@@ -2030,23 +2119,12 @@
     }
 
     // --- ゲーム本体 ---
-    function shuffleArray(arr) {
-      const a = [...arr];
-      for (let i = a.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [a[i], a[j]] = [a[j], a[i]];
-      }
-      return a;
-    }
-
     function pickActiveTrapsForGame() {
-      // 6種類のハプニングからランダムに5種類を選択
       activeTraps = shuffleArray(ALL_TRAPS).slice(0, 5);
     }
 
     function buildDeck() {
       const cards = [];
-      // 各枠の複数候補からランダムに1つ選んで山札へ
       FOOD_SLOTS.forEach(slot => {
         const chosen = slot.choices[Math.floor(Math.random() * slot.choices.length)];
         cards.push({
@@ -2057,7 +2135,6 @@
           tier: slot.tier
         });
       });
-      // このゲームで選ばれた5種類のハプニングを各 trapsPerType 枚ずつ追加
       activeTraps.forEach(t => {
         for (let i = 0; i < trapsPerType; i++) {
           cards.push({ type: "trap", id: t.id, icon: t.icon, label: t.label });
@@ -2081,12 +2158,14 @@
           repIdx: 0,
           safe: 0,
           temp: 0,
+          plateHistory: [],
           status: "exploring",
           choice: null
         });
       }
       currentRound = 1;
       leftoverGems = 0;
+      leftoverHistory = [];
       document.getElementById("round-badge").style.display = "inline-block";
       document.getElementById("reset-btn").style.display = "inline-block";
       document.getElementById("home-btn").style.display = "inline-block";
@@ -2102,13 +2181,14 @@
 
       teams.forEach(t => {
         t.temp = 0;
+        t.plateHistory = [];
         t.status = "exploring";
         t.choice = null;
       });
 
       document.getElementById("round-badge").textContent = `第 ${currentRound} / ${totalRounds} ラウンド`;
       setCardDisplay("default", "🍽️", "", "カードをめくって\nいただきます！");
-      const carryText = leftoverGems > 0 ? `（前のラウンドから おかわり待ち ${leftoverGems}点 を持ち越し中！）` : "";
+      const carryText = leftoverGems > 0 ? `（前のラウンドから おかわりの残り ${leftoverGems}点 を持ち越し中！）` : "";
       setMessage(`第${currentRound}ラウンド開始！${carryText}「最初のメニューをめくる」を押してね！`);
       updateMainButton();
       renderStatus();
@@ -2134,6 +2214,13 @@
       document.getElementById("message-box").textContent = text;
     }
 
+    function renderMiniChips(values, cls) {
+      if (!values || values.length === 0) return "";
+      return `<div class="mini-chip-list">` +
+        values.map(v => `<span class="mini-chip ${cls}">+${v}</span>`).join("") +
+        `</div>`;
+    }
+
     function renderStatus() {
       const trapDiv = document.getElementById("trap-alert-list");
       const keys = Object.keys(drawnTraps);
@@ -2145,8 +2232,15 @@
           return `<span class="trap-chip">${t.icon} ${t.label}</span>`;
         }).join("");
       }
-      document.getElementById("pool-info").innerHTML =
-        `🍽 おかわり待ち（単独でごちそうさまなら総取り！）: <span class="pool-num">${leftoverGems}</span>`;
+
+      const poolChips = renderMiniChips(leftoverHistory, "pool");
+      document.getElementById("pool-info").innerHTML = `
+        <div class="pool-info-top">
+          <span>🍽 おかわりの残り</span>
+          <span class="pool-num">${leftoverGems}</span>
+        </div>
+        ${poolChips}
+      `;
 
       const foodRemain = deck.filter(c => c.type === "treasure").length;
       const trapRemain = deck.filter(c => c.type === "trap").length;
@@ -2233,6 +2327,13 @@
           actionHtml = `<div class="state-banner">ドキドキ…</div>`;
         }
 
+        const plateChipsHtml = (t.plateHistory && t.plateHistory.length > 0)
+          ? `<div class="plate-cards-row">
+               <span class="plate-cards-label">内訳</span>
+               ${renderMiniChips(t.plateHistory, "plate")}
+             </div>`
+          : "";
+
         return `
           <div class="team-card ${cardClass}" style="border-top: 6px solid ${t.color};">
             <div class="team-header">
@@ -2247,6 +2348,7 @@
                 <div>食べた数 <span class="score-num score-safe">${t.safe}</span></div>
                 <div>お皿の上 <span class="score-num score-temp">${t.temp}</span></div>
               </div>
+              ${plateChipsHtml}
               ${previewHtml}
             </div>
             ${actionHtml}
@@ -2313,9 +2415,11 @@
         playReturnSound();
         bonusPerTeam = Math.floor(leftoverGems / returningTeams.length);
         leftoverGems = leftoverGems % returningTeams.length;
+        leftoverHistory = leftoverGems > 0 ? [leftoverGems] : [];
         returningTeams.forEach(t => {
           t.safe += t.temp + bonusPerTeam;
           t.temp = 0;
+          t.plateHistory = [];
           t.status = "returned";
           if (t.members && t.members.length > 1) {
             t.repIdx = (t.repIdx + 1) % t.members.length;
@@ -2327,7 +2431,7 @@
       if (stillExploring.length === 0) {
         phase = "roundEnd";
         const carryMsg = leftoverGems > 0
-          ? `（おかわり待ち ${leftoverGems}点 は次のラウンドへ持ち越し！）`
+          ? `（おかわりの残り ${leftoverGems}点 は次のラウンドへ持ち越し！）`
           : "";
         const msg = returningTeams.map(t => t.name).join("・") + ` がごちそうさま！ラウンド終了！${carryMsg}`;
         setCardDisplay("treasure", "🙏", "全員終了", "ごちそうさま！", true);
@@ -2343,7 +2447,7 @@
       renderStatus();
       renderTeams();
       const returnText = returningTeams.length > 0
-        ? `${returningTeams.map(t => t.name).join("・")} ごちそうさま！（おかわり待ち +${bonusPerTeam}） `
+        ? `${returningTeams.map(t => t.name).join("・")} ごちそうさま！（残りボーナス +${bonusPerTeam}） `
         : "";
       drawNextCard(returnText);
     }
@@ -2374,18 +2478,23 @@
           const rem = card.value % exploringTeams.length;
           exploringTeams.forEach(t => {
             t.temp += share;
+            if (share > 0) t.plateHistory.push(share);
             t.choice = null;
           });
-          leftoverGems += rem;
+          if (rem > 0) {
+            leftoverGems += rem;
+            leftoverHistory.push(rem);
+          }
           const cardStyle = card.tier === "big" ? "treasure-big" : "treasure";
           setCardDisplay(cardStyle, card.icon, `+${card.value}`, card.label, true);
-          setMessage(`${prefixMsg}${card.label} ${card.value}点 → ${share}点ずつ（おかわり待ち ${rem}点）`);
+          setMessage(`${prefixMsg}${card.label} ${card.value}点 → ${share}点ずつ（おかわりの残り ${rem}点）`);
           phase = "choosing";
         } else {
           if (drawnTraps[card.id]) {
             playBurstSound();
             exploringTeams.forEach(t => {
               t.temp = 0;
+              t.plateHistory = [];
               t.status = "busted";
               t.choice = null;
             });
