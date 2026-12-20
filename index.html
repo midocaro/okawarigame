@@ -6,7 +6,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>おかわり争奪ゲーム！！ v2.16</title>
+  <title>おかわり争奪ゲーム！！ v2.17</title>
   <style>
     :root {
       --bg: #241911;
@@ -1842,12 +1842,301 @@
       opacity: 0.45 !important;
       cursor: not-allowed !important;
     }
+
+    /* === 共有入力バー（ゲーム画面・コントローラー画面共通） & コントローラー専用画面 (v2.17) === */
+    .shared-gaze-bar-wrap {
+      display: none;
+      max-width: 1240px;
+      width: 100%;
+      margin: 8px auto 0;
+      padding: 0 16px;
+      position: relative;
+      z-index: 5;
+    }
+
+    .shared-gaze-bar-wrap.visible {
+      display: block;
+    }
+
+    .shared-gaze-bar-wrap.full-wide {
+      max-width: 100%;
+      padding: 0 10px;
+    }
+
+    .shared-gaze-bar-wrap .gaze-bar {
+      margin-bottom: 0;
+    }
+
+    .ctrl-mode-switch-btn {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffd166;
+      border: 1.5px solid rgba(255, 190, 59, 0.75);
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 0.88rem;
+      font-weight: 900;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .ctrl-mode-switch-btn:hover {
+      background: rgba(255, 190, 59, 0.25);
+    }
+
+    #controller-screen {
+      max-width: 100%;
+      padding: 8px 10px 14px;
+      height: calc(100vh - 118px);
+      min-height: 420px;
+      gap: 8px;
+    }
+
+    .ctrl-info-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: rgba(20, 14, 10, 0.72);
+      border: 1.5px solid rgba(255, 190, 59, 0.4);
+      border-radius: 12px;
+      padding: 7px 14px;
+      backdrop-filter: blur(4px);
+    }
+
+    .ctrl-info-status {
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: #fff8eb;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ctrl-color-picks {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .ctrl-color-chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 2px solid transparent;
+      font-size: 0.82rem;
+      font-weight: 900;
+      color: #fff;
+      cursor: pointer;
+      opacity: 0.72;
+    }
+
+    .ctrl-color-chip.active {
+      opacity: 1;
+      border-color: #fff;
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.6);
+    }
+
+    .ctrl-stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+    }
+
+    /* タッチ & 音声：画面を左右に2分割して大きくボタン表示 */
+    .ctrl-stage.layout-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    /* 視線：左半分を縦に3分割して一番左（1/6）、右半分を縦に3分割して一番右（6/6） */
+    .ctrl-stage.layout-gaze {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 10px;
+    }
+
+    .ctrl-stage.layout-gaze #ctrl-btn-go {
+      grid-column: 1 / 2;
+    }
+
+    .ctrl-stage.layout-gaze #ctrl-btn-back {
+      grid-column: 6 / 7;
+    }
+
+    .ctrl-center-line {
+      display: none;
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 0;
+      border-left: 3px dashed rgba(255, 255, 255, 0.32);
+      transform: translateX(-50%);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .ctrl-stage.layout-gaze .ctrl-center-line {
+      display: block;
+    }
+
+    .ctrl-choice-btn {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 220px;
+      border-radius: 24px;
+      border: 5px solid rgba(255, 255, 255, 0.8);
+      color: #fff;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 16px 10px;
+      text-align: center;
+      overflow: hidden;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
+      transition: transform 0.1s linear, opacity 0.1s linear, filter 0.1s linear, box-shadow 0.15s ease;
+    }
+
+    .ctrl-choice-btn.go {
+      background: linear-gradient(180deg, #3a86ff, #1558cc);
+    }
+
+    .ctrl-choice-btn.back {
+      background: linear-gradient(180deg, #ff4d5a, #c92230);
+    }
+
+    .ctrl-choice-btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .ctrl-choice-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .ctrl-choice-icon {
+      font-size: clamp(3.2rem, 8vw, 6.2rem);
+      line-height: 1;
+    }
+
+    .ctrl-choice-title {
+      font-size: clamp(1.6rem, 4.2vw, 3.4rem);
+      line-height: 1.15;
+      text-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+    }
+
+    .ctrl-stage.layout-gaze .ctrl-choice-icon {
+      font-size: clamp(2.2rem, 4.2vw, 3.6rem);
+    }
+
+    .ctrl-stage.layout-gaze .ctrl-choice-title {
+      font-size: clamp(1.05rem, 1.9vw, 1.65rem);
+      word-break: keep-all;
+    }
+
+    .ctrl-choice-bonus {
+      font-size: clamp(0.9rem, 1.5vw, 1.25rem);
+      font-weight: 900;
+      background: #ffd166;
+      color: #2c1e12;
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    .ctrl-stage.layout-gaze .ctrl-choice-bonus {
+      font-size: 0.82rem;
+      padding: 2px 8px;
+    }
+
+    .ctrl-dwell-progress {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 14px;
+      width: 0%;
+      background: linear-gradient(90deg, #ffe066, #ffffff);
+      box-shadow: 0 0 12px rgba(255, 224, 102, 0.95);
+      pointer-events: none;
+    }
+
+    /* コントローラー画面の音声モード心電図キャンバス */
+    .ctrl-ecg-canvas {
+      display: none;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 25;
+    }
+
+    .ctrl-ecg-canvas.visible {
+      display: block;
+    }
+
+    /* コントローラー画面の音声モード表示専用＆決定フラッシュ */
+    .ctrl-choice-btn.voice-display-only {
+      pointer-events: none;
+      border-style: dashed;
+    }
+
+    .ctrl-choice-btn.ctrl-chosen-flash {
+      opacity: 1 !important;
+      border-style: solid !important;
+      border-color: #fff !important;
+      transform: scale(1.03) !important;
+      filter: brightness(1.22) !important;
+      box-shadow: 0 0 0 6px #ffd166, 0 0 40px rgba(255, 209, 102, 0.95) !important;
+      z-index: 20;
+    }
+
+    .ctrl-choice-btn.ctrl-other-dim {
+      opacity: 0.32 !important;
+      filter: saturate(0.4) !important;
+    }
+
+    body.choice-locking .ctrl-choice-btn:not(.ctrl-chosen-flash) {
+      opacity: 0.45 !important;
+      cursor: not-allowed !important;
+    }
+
+    .ctrl-decision-banner {
+      display: none;
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 40;
+      background: rgba(20, 14, 10, 0.94);
+      border: 4px solid #ffd166;
+      border-radius: 22px;
+      padding: 18px 30px;
+      font-size: clamp(1.4rem, 3.5vw, 2.5rem);
+      font-weight: 900;
+      color: #ffd166;
+      text-align: center;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .ctrl-decision-banner.show {
+      display: block;
+    }
   </style>
 </head>
 <body>
   <div id="turn-color-overlay" class="turn-color-overlay"></div>
   <header>
-    <h1>おかわり争奪ゲーム！！ v2.16</h1>
+    <h1>おかわり争奪ゲーム！！ v2.17</h1>
     <div class="header-controls">
       <span id="round-badge" class="badge" style="display:none;">第 1 / 3 ラウンド</span>
       <button id="sound-btn" class="icon-btn" onclick="toggleSound()">🔊 音: ON</button>
@@ -1855,6 +2144,66 @@
       <button id="reset-btn" class="icon-btn" onclick="goSetup()" style="display:none;">⚙ 設定へ</button>
     </div>
   </header>
+
+  <!-- 共有入力モードバー（ゲーム画面・コントローラー専用画面で共通使用） -->
+  <div id="shared-gaze-bar-wrap" class="shared-gaze-bar-wrap">
+    <div class="gaze-bar" id="gaze-bar">
+      <div class="gaze-bar-left">
+        <div class="mode-switch-group" role="group" aria-label="入力モード">
+          <button id="mode-btn-touch" class="mode-btn active" onclick="setInputMode('touch')">👆 タッチ</button>
+          <button id="mode-btn-gaze" class="mode-btn" onclick="setInputMode('gaze')">👁️ 視線</button>
+          <button id="mode-btn-voice" class="mode-btn" onclick="setInputMode('voice')">🎤 音声</button>
+        </div>
+        <button id="ctrl-view-toggle-btn" class="ctrl-mode-switch-btn" onclick="toggleControllerView()">🎮 コントローラーのみ</button>
+        <button id="gaze-recalib-btn" class="icon-btn" onclick="resetGazeCalibration()" style="display:none;">🎯 正面リセット</button>
+        <span id="gaze-target-pill" class="gaze-target-pill" style="display:none;">対象：—</span>
+      </div>
+
+      <div id="gaze-slider-wrap" class="gaze-slider-wrap">
+        <span id="gaze-arrow-left" class="gaze-arrow">◀</span>
+        <div class="gaze-track">
+          <div class="gaze-track-center"></div>
+          <div id="gaze-track-fill" class="gaze-track-fill"></div>
+          <div id="gaze-track-dot" class="gaze-track-dot"></div>
+        </div>
+        <span id="gaze-arrow-right" class="gaze-arrow">▶</span>
+        <span id="gaze-status-text" class="gaze-status-text">準備中…</span>
+      </div>
+
+      <div id="voice-controls-wrap" class="voice-controls-wrap">
+        <div class="voice-meter-box">
+          <span>🎤</span>
+          <div class="voice-meter-track">
+            <div id="voice-meter-fill" class="voice-meter-fill"></div>
+            <div id="voice-meter-thresh" class="voice-meter-thresh" style="left:32%;"></div>
+          </div>
+        </div>
+        <label class="voice-ctrl-item">
+          <span>反応ライン</span>
+          <input type="range" id="voice-thresh-slider" min="8" max="85" value="32" oninput="updateVoiceThreshold(this.value)">
+          <span id="voice-thresh-val" style="min-width:24px;">32</span>
+        </label>
+        <label class="voice-ctrl-item">
+          <span>速さ</span>
+          <select id="voice-speed-select" class="voice-speed-select" onchange="updateVoiceSpeed(this.value)">
+            <option value="1000" selected>1.0秒</option>
+            <option value="1500">1.5秒</option>
+            <option value="2000">2.0秒</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="gaze-bar-right">
+        <label id="gaze-gauge-label" style="display:none; font-size:0.84rem; align-items:center; gap:4px; cursor:pointer;">
+          <input type="checkbox" id="gaze-gauge-toggle" checked> ゲージ
+        </label>
+        <label id="gaze-pointer-label" style="display:none; font-size:0.84rem; align-items:center; gap:4px; cursor:pointer;">
+          <input type="checkbox" id="gaze-pointer-toggle" onchange="updateGazePointerVisibility()"> ポインタ
+        </label>
+        <video id="gaze-video" autoplay playsinline muted class="gaze-mini-video"></video>
+      </div>
+    </div>
+  </div>
 
   <!-- 1. ホーム画面 -->
   <section id="home-screen" class="screen active">
@@ -1864,6 +2213,7 @@
       <p class="home-sub" id="home-sub">おかわりするか、ごちそうさまか。ごちそうをねらえ！（全30枚）</p>
       <div class="home-buttons">
         <button class="start-btn" onclick="goSetup()">▶ スタート</button>
+        <button class="secondary-btn" onclick="openControllerScreen('standalone')">🎮 コントローラーのみモード</button>
         <button class="secondary-btn" onclick="goRoster()">👥 出場者登録（名簿）<span id="home-roster-count"></span></button>
         <button class="secondary-btn" onclick="goHowTo()">🍽 メニュー一覧（遊び方）</button>
       </div>
@@ -2024,62 +2374,6 @@
 
   <!-- 6. ゲーム画面 -->
   <section id="game-screen" class="screen">
-    <!-- 入力モードバー（タッチ／視線／音声） -->
-    <div class="gaze-bar" id="gaze-bar">
-      <div class="gaze-bar-left">
-        <div class="mode-switch-group" role="group" aria-label="入力モード">
-          <button id="mode-btn-touch" class="mode-btn active" onclick="setInputMode('touch')">👆 タッチ</button>
-          <button id="mode-btn-gaze" class="mode-btn" onclick="setInputMode('gaze')">👁️ 視線</button>
-          <button id="mode-btn-voice" class="mode-btn" onclick="setInputMode('voice')">🎤 音声</button>
-        </div>
-        <button id="gaze-recalib-btn" class="icon-btn" onclick="resetGazeCalibration()" style="display:none;">🎯 正面リセット</button>
-        <span id="gaze-target-pill" class="gaze-target-pill" style="display:none;">対象：—</span>
-      </div>
-
-      <div id="gaze-slider-wrap" class="gaze-slider-wrap">
-        <span id="gaze-arrow-left" class="gaze-arrow">◀</span>
-        <div class="gaze-track">
-          <div class="gaze-track-center"></div>
-          <div id="gaze-track-fill" class="gaze-track-fill"></div>
-          <div id="gaze-track-dot" class="gaze-track-dot"></div>
-        </div>
-        <span id="gaze-arrow-right" class="gaze-arrow">▶</span>
-        <span id="gaze-status-text" class="gaze-status-text">準備中…</span>
-      </div>
-
-      <div id="voice-controls-wrap" class="voice-controls-wrap">
-        <div class="voice-meter-box">
-          <span>🎤</span>
-          <div class="voice-meter-track">
-            <div id="voice-meter-fill" class="voice-meter-fill"></div>
-            <div id="voice-meter-thresh" class="voice-meter-thresh" style="left:32%;"></div>
-          </div>
-        </div>
-        <label class="voice-ctrl-item">
-          <span>反応ライン</span>
-          <input type="range" id="voice-thresh-slider" min="8" max="85" value="32" oninput="updateVoiceThreshold(this.value)">
-          <span id="voice-thresh-val" style="min-width:24px;">32</span>
-        </label>
-        <label class="voice-ctrl-item">
-          <span>速さ</span>
-          <select id="voice-speed-select" class="voice-speed-select" onchange="updateVoiceSpeed(this.value)">
-            <option value="1000" selected>1.0秒</option>
-            <option value="1500">1.5秒</option>
-            <option value="2000">2.0秒</option>
-          </select>
-        </label>
-      </div>
-
-      <div class="gaze-bar-right">
-        <label id="gaze-gauge-label" style="display:none; font-size:0.84rem; align-items:center; gap:4px; cursor:pointer;">
-          <input type="checkbox" id="gaze-gauge-toggle" checked> ゲージ
-        </label>
-        <label id="gaze-pointer-label" style="display:none; font-size:0.84rem; align-items:center; gap:4px; cursor:pointer;">
-          <input type="checkbox" id="gaze-pointer-toggle" onchange="updateGazePointerVisibility()"> ポインタ
-        </label>
-        <video id="gaze-video" autoplay playsinline muted class="gaze-mini-video"></video>
-      </div>
-    </div>
 
     <div class="status-strip">
       <div class="trap-status-wrap">
@@ -2121,6 +2415,34 @@
     <div class="history-wrap">
       <span class="history-label">出たメニュー</span>
       <div id="history-bar" class="history-bar"></div>
+    </div>
+  </section>
+
+  <!-- 6.5 コントローラー専用画面 (v2.17) -->
+  <section id="controller-screen" class="screen">
+    <div class="ctrl-info-bar">
+      <div id="ctrl-info-status" class="ctrl-info-status">🎮 コントローラー専用モード</div>
+      <div id="ctrl-color-picks" class="ctrl-color-picks"></div>
+    </div>
+
+    <div id="ctrl-stage" class="ctrl-stage layout-split">
+      <div class="ctrl-center-line" aria-hidden="true"></div>
+
+      <button id="ctrl-btn-go" class="ctrl-choice-btn go" onclick="handleControllerChoice('go', false)">
+        <div class="ctrl-choice-icon">🍚</div>
+        <div class="ctrl-choice-title">おかわり！</div>
+        <div id="ctrl-dwell-go" class="ctrl-dwell-progress"></div>
+      </button>
+
+      <button id="ctrl-btn-back" class="ctrl-choice-btn back" onclick="handleControllerChoice('back', false)">
+        <div class="ctrl-choice-icon">🙏</div>
+        <div class="ctrl-choice-title">ごちそうさま</div>
+        <div id="ctrl-back-bonus" class="ctrl-choice-bonus" style="display:none;"></div>
+        <div id="ctrl-dwell-back" class="ctrl-dwell-progress"></div>
+      </button>
+
+      <canvas id="ctrl-voice-ecg-canvas" class="ctrl-ecg-canvas"></canvas>
+      <div id="ctrl-decision-banner" class="ctrl-decision-banner"></div>
     </div>
   </section>
 
@@ -2494,7 +2816,16 @@
     function showScreen(id) {
       document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
       document.getElementById(id).classList.add("active");
+      controllerMode = (id === "controller-screen");
+      const barWrap = document.getElementById("shared-gaze-bar-wrap");
+      if (barWrap) {
+        const showBar = (id === "game-screen" || id === "controller-screen");
+        barWrap.classList.toggle("visible", showBar);
+        barWrap.classList.toggle("full-wide", id === "controller-screen");
+      }
+      if (typeof updateControllerViewToggleBtn === "function") updateControllerViewToggleBtn();
       if (typeof updateSideButtons === "function") updateSideButtons();
+      if (typeof renderControllerUI === "function" && controllerMode) renderControllerUI();
     }
 
     function goHome() {
@@ -3728,6 +4059,7 @@
         if (document.getElementById("game-screen").classList.contains("active")) {
           renderTeams();
         }
+        if (controllerMode) renderControllerUI();
       } else if (mode === "gaze") {
         const ok = await startGazeMode();
         if (!ok) {
@@ -3808,7 +4140,11 @@
       document.getElementById("gaze-target-pill").style.display = "inline-block";
 
       resetGazeCalibration();
-      renderTeams();
+      if (controllerMode) {
+        renderControllerUI();
+      } else {
+        renderTeams();
+      }
       updateGazeTargetLabel();
       showToast("👁️ 視線入力ON！画面中央を1.5秒見て正面を合わせてね");
 
@@ -3930,7 +4266,11 @@
       updateVoiceThreshold(document.getElementById("voice-thresh-slider")?.value || 32);
 
       resetVoiceSweep();
-      renderTeams();
+      if (controllerMode) {
+        renderControllerUI();
+      } else {
+        renderTeams();
+      }
       updateGazeTargetLabel();
       showToast("🎤 音声入力ON！ポインタが選びたいボタンの上にあるときに声を出してね");
 
@@ -3982,7 +4322,7 @@
     }
 
     function drawVoiceEcg(progress, vol, isSpike) {
-      const canvas = document.getElementById("voice-ecg-canvas");
+      const canvas = document.getElementById(controllerMode ? "ctrl-voice-ecg-canvas" : "voice-ecg-canvas");
       if (!canvas) return;
       const rect = canvas.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
@@ -4060,7 +4400,7 @@
       const meter = document.getElementById("voice-meter-fill");
       if (meter) meter.style.width = `${vol.toFixed(0)}%`;
 
-      const canSelectChoice = phase === "choosing" && gazeTargetTeamId !== null;
+      const canSelectChoice = isControllerChoiceReady();
       if (canSelectChoice) {
         if (!voiceSweepStart) voiceSweepStart = now;
         const progress = ((now - voiceSweepStart) % voiceSweepDurationMs) / voiceSweepDurationMs;
@@ -4071,7 +4411,7 @@
         }
         ecgLastProgress = progress;
 
-        const isTriggerable = Date.now() >= voiceCooldownUntil;
+        const isTriggerable = Date.now() >= voiceCooldownUntil && Date.now() >= choiceLockedUntil;
         const triggered = isTriggerable && vol >= voiceThreshold;
         const displayVol = triggered ? Math.max(vol, 95) : vol;
         ecgHistory.push({ x: progress, v: displayVol });
@@ -4083,9 +4423,12 @@
         if (triggered) {
           ecgSpikeUntil = now + 260;
           const chosen = progress < 0.5 ? "go" : "back";
-          const tid = gazeTargetTeamId;
-          voiceCooldownUntil = Date.now() + 1000;
-          selectChoice(tid, chosen, true);
+          voiceCooldownUntil = Date.now() + CHOICE_LOCK_MS;
+          if (controllerMode) {
+            handleControllerChoice(chosen, true);
+          } else {
+            selectChoice(gazeTargetTeamId, chosen, true);
+          }
         }
       }
 
@@ -4115,7 +4458,7 @@
       const circle = document.getElementById("gaze-calib-circle");
       const msgEl = document.getElementById("gaze-calib-msg");
       if (!overlay || !circle || !msgEl) return;
-      if (phase !== "choosing" || gazeTargetTeamId === null) {
+      if (!isControllerChoiceReady()) {
         overlay.classList.remove("open");
         return;
       }
@@ -4213,7 +4556,7 @@
       if (!gameActive || phase !== "choosing") {
         goBtn.classList.remove("visible");
         backBtn.classList.remove("visible");
-        updateTurnColorOverlay(null);
+        if (!controllerMode) updateTurnColorOverlay(null);
         return;
       }
 
@@ -4325,14 +4668,14 @@
       dwellLeftMs = 0;
       dwellRightMs = 0;
       lastGazeLoopTime = 0;
-      ["gaze-dwell-go", "gaze-dwell-back", "side-dwell-go", "side-dwell-back"].forEach(id => {
+      ["gaze-dwell-go", "gaze-dwell-back", "side-dwell-go", "side-dwell-back", "ctrl-dwell-go", "ctrl-dwell-back"].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.style.width = "0%";
       });
     }
 
     function resetSeesawStyles() {
-      ["gaze-btn-go", "gaze-btn-back", "side-btn-go", "side-btn-back"].forEach(id => {
+      ["gaze-btn-go", "gaze-btn-back", "side-btn-go", "side-btn-back", "ctrl-btn-go", "ctrl-btn-back"].forEach(id => {
         const b = document.getElementById(id);
         if (!b) return;
         b.style.transform = "";
@@ -4354,7 +4697,8 @@
 
       const pairs = [
         [document.getElementById("gaze-btn-go"), document.getElementById("gaze-btn-back"), ""],
-        [document.getElementById("side-btn-go"), document.getElementById("side-btn-back"), "translateY(-50%) "]
+        [document.getElementById("side-btn-go"), document.getElementById("side-btn-back"), "translateY(-50%) "],
+        [document.getElementById("ctrl-btn-go"), document.getElementById("ctrl-btn-back"), ""]
       ];
 
       pairs.forEach(([goBtn, backBtn, baseTx]) => {
@@ -4395,7 +4739,7 @@
       const ptr = document.getElementById("gaze-screen-pointer");
       if (!ptr) return;
       const showPtr = document.getElementById("gaze-pointer-toggle")?.checked ?? false;
-      if (!showPtr || !gazeEnabled || autoCalibState !== "done" || phase !== "choosing" || gazeTargetTeamId === null) {
+      if (!showPtr || !gazeEnabled || autoCalibState !== "done" || !isControllerChoiceReady()) {
         ptr.classList.remove("visible");
         return;
       }
@@ -4452,7 +4796,7 @@
           console.warn("detectForVideo error:", err);
         }
         const hasFace = result && result.faceLandmarks && result.faceLandmarks.length > 0;
-        const canSelectChoice = phase === "choosing" && gazeTargetTeamId !== null;
+        const canSelectChoice = isControllerChoiceReady();
 
         if (!canSelectChoice) {
           hideCalibOverlay();
@@ -4529,11 +4873,13 @@
               const backBar = document.getElementById("gaze-dwell-back");
               const sideGoBar = document.getElementById("side-dwell-go");
               const sideBackBar = document.getElementById("side-dwell-back");
+              const ctrlGoBar = document.getElementById("ctrl-dwell-go");
+              const ctrlBackBar = document.getElementById("ctrl-dwell-back");
 
               const dt = lastGazeLoopTime > 0 ? clampVal(0, 120, now - lastGazeLoopTime) : 0;
               lastGazeLoopTime = now;
 
-              if (Date.now() >= gazeCooldownUntil) {
+              if (Date.now() >= gazeCooldownUntil && Date.now() >= choiceLockedUntil) {
                 if (dir === "left") {
                   dwellLeftMs += dt;
                 } else {
@@ -4549,14 +4895,19 @@
               if (backBar) backBar.style.width = rightW;
               if (sideGoBar) sideGoBar.style.width = leftW;
               if (sideBackBar) sideBackBar.style.width = rightW;
+              if (ctrlGoBar) ctrlGoBar.style.width = leftW;
+              if (ctrlBackBar) ctrlBackBar.style.width = rightW;
 
               if (dwellLeftMs >= GAZE_DURATION_MS || dwellRightMs >= GAZE_DURATION_MS) {
                 const chosen = dwellLeftMs >= GAZE_DURATION_MS ? "go" : "back";
-                const tid = gazeTargetTeamId;
                 resetDwellState();
                 resetSeesawStyles();
-                gazeCooldownUntil = Date.now() + TOUCH_COOLDOWN_MS;
-                selectChoice(tid, chosen, true);
+                gazeCooldownUntil = Date.now() + CHOICE_LOCK_MS;
+                if (controllerMode) {
+                  handleControllerChoice(chosen, true);
+                } else {
+                  selectChoice(gazeTargetTeamId, chosen, true);
+                }
               }
             }
           }
@@ -4569,6 +4920,234 @@
     window.addEventListener("orientationchange", () => {
       if (gazeEnabled) resetGazeCalibration();
     });
+
+
+    // === コントローラー専用モード (v2.17) ===
+    let controllerMode = false;
+    let controllerContext = "standalone"; // 'standalone' | 'game'
+    let controllerTeamColorIdx = 0; // standalone mode team color (0..3 or -1 for none)
+    let ctrlDecisionTimer = null;
+    let ctrlFlashChoice = null;
+
+    function isControllerChoiceReady() {
+      if (controllerMode) {
+        if (controllerContext === "standalone") return true;
+        return phase === "choosing" && gazeTargetTeamId !== null;
+      }
+      return phase === "choosing" && gazeTargetTeamId !== null;
+    }
+
+    function openControllerScreen(context = "standalone") {
+      controllerContext = context;
+      document.getElementById("home-btn").style.display = "inline-block";
+      if (context === "standalone") {
+        document.getElementById("round-badge").style.display = "none";
+        document.getElementById("reset-btn").style.display = "none";
+      }
+      showScreen("controller-screen");
+      if (gazeEnabled) resetGazeCalibration();
+      if (voiceEnabled) resetVoiceSweep();
+      renderControllerUI();
+    }
+
+    function closeControllerScreen() {
+      clearTimeout(ctrlDecisionTimer);
+      ctrlFlashChoice = null;
+      const banner = document.getElementById("ctrl-decision-banner");
+      if (banner) banner.classList.remove("show");
+      if (controllerContext === "game" && teams.length > 0) {
+        showScreen("game-screen");
+        renderTeams();
+        updateMainButton();
+        if (gazeEnabled) resetGazeCalibration();
+        if (voiceEnabled) resetVoiceSweep();
+      } else {
+        goHome();
+      }
+    }
+
+    function toggleControllerView() {
+      if (controllerMode) {
+        closeControllerScreen();
+      } else {
+        openControllerScreen("game");
+      }
+    }
+
+    function updateControllerViewToggleBtn() {
+      const btn = document.getElementById("ctrl-view-toggle-btn");
+      if (!btn) return;
+      if (controllerMode) {
+        if (controllerContext === "game" && teams.length > 0) {
+          btn.textContent = "📺 全体画面へ戻す";
+          btn.style.display = "inline-block";
+        } else {
+          btn.style.display = "none";
+        }
+      } else {
+        btn.textContent = "🎮 コントローラーのみ";
+        btn.style.display = "inline-block";
+      }
+    }
+
+    function setStandaloneTeamColor(idx) {
+      controllerTeamColorIdx = idx;
+      renderControllerUI();
+    }
+
+    function renderControllerUI() {
+      if (!controllerMode) return;
+      const stage = document.getElementById("ctrl-stage");
+      const goBtn = document.getElementById("ctrl-btn-go");
+      const backBtn = document.getElementById("ctrl-btn-back");
+      const bonusEl = document.getElementById("ctrl-back-bonus");
+      const statusEl = document.getElementById("ctrl-info-status");
+      const picksEl = document.getElementById("ctrl-color-picks");
+      const ecgCanvas = document.getElementById("ctrl-voice-ecg-canvas");
+      if (!stage || !goBtn || !backBtn) return;
+
+      // レイアウト切替：視線は左右それぞれ縦3分割の外側（1/6 & 6/6）、タッチ・音声は左右2分割
+      const isGazeLayout = inputMode === "gaze";
+      stage.classList.toggle("layout-gaze", isGazeLayout);
+      stage.classList.toggle("layout-split", !isGazeLayout);
+
+      if (ecgCanvas) {
+        ecgCanvas.classList.toggle("visible", voiceEnabled);
+      }
+
+      goBtn.classList.toggle("voice-display-only", voiceEnabled);
+      backBtn.classList.toggle("voice-display-only", voiceEnabled);
+
+      goBtn.classList.remove("ctrl-chosen-flash", "ctrl-other-dim");
+      backBtn.classList.remove("ctrl-chosen-flash", "ctrl-other-dim");
+      if (ctrlFlashChoice === "go") {
+        goBtn.classList.add("ctrl-chosen-flash");
+        backBtn.classList.add("ctrl-other-dim");
+      } else if (ctrlFlashChoice === "back") {
+        backBtn.classList.add("ctrl-chosen-flash");
+        goBtn.classList.add("ctrl-other-dim");
+      }
+
+      if (controllerContext === "game" && teams.length > 0) {
+        picksEl.innerHTML = "";
+        if (phase === "choosing") {
+          ensureValidGazeTargetTeam();
+          const target = teams.find(t => t.id === gazeTargetTeamId && t.status === "exploring");
+          if (target) {
+            const repName = (target.members && target.members.length > 0)
+              ? target.members[target.repIdx % target.members.length].name
+              : "";
+            const label = repName ? `${target.name}（${repName}）のばん` : `${target.name}のばん`;
+            statusEl.innerHTML = `<span class="color-dot" style="background:${target.color};"></span>${escapeHtml(label)}`;
+            updateTurnColorOverlay(target);
+
+            const backCount = teams.filter(x => x.status === "exploring" && x.choice === "back").length;
+            const effectiveBackCount = target.choice === "back" ? backCount : backCount + 1;
+            const bonusIfReturn = Math.floor(leftoverGems / effectiveBackCount);
+            if (leftoverGems > 0) {
+              bonusEl.textContent = `戻れば+${bonusIfReturn}点`;
+              bonusEl.style.display = "inline-block";
+            } else {
+              bonusEl.style.display = "none";
+            }
+            goBtn.disabled = false;
+            backBtn.disabled = false;
+          } else {
+            statusEl.textContent = "全員決定しました！「📺 全体画面へ戻す」で次のメニューへ";
+            bonusEl.style.display = "none";
+            goBtn.disabled = true;
+            backBtn.disabled = true;
+            updateTurnColorOverlay(null);
+          }
+        } else {
+          statusEl.textContent = "待機中（全体画面でメニューをめくってください）";
+          bonusEl.style.display = "none";
+          goBtn.disabled = true;
+          backBtn.disabled = true;
+          updateTurnColorOverlay(null);
+        }
+      } else {
+        // スタンドアロン（単体コントローラー）モード
+        const activeTeamColor = controllerTeamColorIdx >= 0 ? DEFAULT_TEAMS[controllerTeamColorIdx] : null;
+        if (activeTeamColor) {
+          statusEl.innerHTML = `<span class="color-dot" style="background:${activeTeamColor.color};"></span>${escapeHtml(activeTeamColor.name)} コントローラー`;
+          updateTurnColorOverlay({ color: activeTeamColor.color });
+        } else {
+          statusEl.textContent = "🎮 コントローラー専用モード";
+          updateTurnColorOverlay(null);
+        }
+        bonusEl.style.display = "none";
+        goBtn.disabled = false;
+        backBtn.disabled = false;
+
+        let chipsHtml = DEFAULT_TEAMS.map((dt, idx) => `
+          <button class="ctrl-color-chip ${controllerTeamColorIdx === idx ? "active" : ""}"
+            style="background:${dt.color};"
+            onclick="setStandaloneTeamColor(${idx})">${dt.name.replace("チーム", "")}</button>
+        `).join("");
+        chipsHtml += `
+          <button class="ctrl-color-chip ${controllerTeamColorIdx === -1 ? "active" : ""}"
+            style="background:#555;"
+            onclick="setStandaloneTeamColor(-1)">色なし</button>
+        `;
+        picksEl.innerHTML = chipsHtml;
+      }
+    }
+
+    function showControllerDecisionBanner(text, choice) {
+      const banner = document.getElementById("ctrl-decision-banner");
+      ctrlFlashChoice = choice;
+      if (banner) {
+        banner.textContent = text;
+        banner.classList.add("show");
+      }
+      renderControllerUI();
+      clearTimeout(ctrlDecisionTimer);
+      ctrlDecisionTimer = setTimeout(() => {
+        ctrlFlashChoice = null;
+        if (banner) banner.classList.remove("show");
+        if (controllerMode) {
+          if (gazeEnabled && isControllerChoiceReady()) {
+            resetGazeCalibration();
+          }
+          if (voiceEnabled) {
+            resetVoiceSweep();
+          }
+          renderControllerUI();
+        }
+      }, CHOICE_LOCK_MS);
+    }
+
+    function handleControllerChoice(choice, fromAssist = false) {
+      if (!controllerMode) return;
+      if (voiceEnabled && !fromAssist) return; // 音声モード時はボタン押下無効
+      if (Date.now() < choiceLockedUntil) return;
+      if (!fromAssist && Date.now() < gazeCooldownUntil) return;
+
+      const labelText = choice === "go" ? "🍚 おかわり！ に決定！" : "🙏 ごちそうさま に決定！";
+
+      if (controllerContext === "game" && teams.length > 0) {
+        if (phase !== "choosing") return;
+        ensureValidGazeTargetTeam();
+        if (gazeTargetTeamId === null) return;
+        const target = teams.find(t => t.id === gazeTargetTeamId);
+        const prefix = target ? `${target.name}：` : "";
+        selectChoice(gazeTargetTeamId, choice, fromAssist);
+        showControllerDecisionBanner(prefix + labelText, choice);
+      } else {
+        // スタンドアロン決定処理
+        startChoiceLock();
+        if (voiceEnabled && fromAssist) {
+          playTone(choice === "go" ? 660 : 494, 0.1, "triangle", 0, 0.15);
+          playTone(choice === "go" ? 880 : 659, 0.16, "sine", 0.08, 0.15);
+        } else {
+          playTone(choice === "go" ? 520 : 380, 0.1, "sine", 0, 0.12);
+        }
+        resetDwellState();
+        resetSeesawStyles();
+        showControllerDecisionBanner(labelText, choice);
+      }
+    }
 
     loadRoster();
     renderCardPreview();
