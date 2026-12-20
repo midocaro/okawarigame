@@ -6,7 +6,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>おかわり争奪ゲーム！！ v2.13</title>
+  <title>おかわり争奪ゲーム！！ v2.14</title>
   <style>
     :root {
       --bg: #241911;
@@ -1772,11 +1772,65 @@
       opacity: 0.3 !important;
       filter: saturate(0.4) !important;
     }
+
+    /* === 画面全体のチームカラー演出 & パネル透かしスコア (v2.14) === */
+    .turn-color-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0;
+      transition: background 0.35s ease, opacity 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    .turn-color-overlay.active {
+      opacity: 1;
+    }
+
+    header, .screen {
+      position: relative;
+      z-index: 1;
+    }
+
+    .team-card {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .team-card > *:not(.team-score-watermark) {
+      position: relative;
+      z-index: 1;
+    }
+
+    .team-score-watermark {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 0;
+      font-size: clamp(4.8rem, 8.5vw, 7rem);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      color: rgba(255, 209, 102, 0.22);
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
+      line-height: 1;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .team-score-watermark .wm-unit {
+      font-size: 0.48em;
+      margin-left: 2px;
+      opacity: 0.9;
+    }
   </style>
 </head>
 <body>
+  <div id="turn-color-overlay" class="turn-color-overlay"></div>
   <header>
-    <h1>おかわり争奪ゲーム！！ v2.13</h1>
+    <h1>おかわり争奪ゲーム！！ v2.14</h1>
     <div class="header-controls">
       <span id="round-badge" class="badge" style="display:none;">第 1 / 3 ラウンド</span>
       <button id="sound-btn" class="icon-btn" onclick="toggleSound()">🔊 音: ON</button>
@@ -3263,6 +3317,7 @@
 
         return `
           <div class="team-card ${cardClass} ${isGazeTarget ? "gaze-target-team" : ""}" style="border-top: 6px solid ${t.color};" onclick="setGazeTargetTeam(${t.id})">
+            <div class="team-score-watermark" aria-hidden="true">${t.safe}<span class="wm-unit">P</span></div>
             <div class="team-header">
               <span class="team-name-wrap">
                 <span class="color-dot" style="background:${t.color};"></span>
@@ -4058,6 +4113,32 @@
       selectChoice(gazeTargetTeamId, choice, false);
     }
 
+    function hexToRgba(hex, alpha) {
+      const clean = String(hex || "").replace("#", "");
+      if (clean.length !== 6) return `rgba(255, 190, 59, ${alpha})`;
+      const r = parseInt(clean.slice(0, 2), 16);
+      const g = parseInt(clean.slice(2, 4), 16);
+      const b = parseInt(clean.slice(4, 6), 16);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function updateTurnColorOverlay(targetTeam) {
+      const ov = document.getElementById("turn-color-overlay");
+      if (!ov) return;
+      if (!targetTeam) {
+        ov.classList.remove("active");
+        ov.style.background = "";
+        ov.style.boxShadow = "";
+        return;
+      }
+      const c1 = hexToRgba(targetTeam.color, 0.34);
+      const c2 = hexToRgba(targetTeam.color, 0.52);
+      const cBorder = hexToRgba(targetTeam.color, 0.78);
+      ov.style.background = `radial-gradient(circle at center, ${c1} 0%, ${c2} 100%)`;
+      ov.style.boxShadow = `inset 0 0 0 10px ${cBorder}`;
+      ov.classList.add("active");
+    }
+
     function updateSideButtons() {
       const goBtn = document.getElementById("side-btn-go");
       const backBtn = document.getElementById("side-btn-back");
@@ -4090,6 +4171,7 @@
       if (!gameActive || phase !== "choosing") {
         goBtn.classList.remove("visible");
         backBtn.classList.remove("visible");
+        updateTurnColorOverlay(null);
         return;
       }
 
@@ -4098,8 +4180,10 @@
       if (!target) {
         goBtn.classList.remove("visible");
         backBtn.classList.remove("visible");
+        updateTurnColorOverlay(null);
         return;
       }
+      updateTurnColorOverlay(target);
 
       const backCount = teams.filter(x => x.status === "exploring" && x.choice === "back").length;
       const effectiveBackCount = target.choice === "back" ? backCount : backCount + 1;
